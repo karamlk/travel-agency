@@ -1,5 +1,5 @@
 import React from 'react'
-import Cliploader from 'react-spinners/Cliploader'
+import Cliploader from 'react-spinners/ClipLoader'
 
 function Spinner({ loading }) {
 
