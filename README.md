@@ -21,11 +21,24 @@ A full-stack travel agency management system built with Laravel (API backend) an
 
 ---
 
+## Live Deployment
+
+- **Frontend Dashboard (Netlify):** [https://travel-agency-n8cd.netlify.app/](https://travel-agency-n8cd.netlify.app/)
+- **Backend API (Render):** [https://travel-agency-api-z8hz.onrender.com](https://travel-agency-api-z8hz.onrender.com)
+- **API Base URL (`v1`):** `https://travel-agency-api-z8hz.onrender.com/api/v1`
+- **Database:** Managed MySQL hosted on Clever Cloud, connected to the Laravel API on Render.
+
+> **Note:** If the backend API has been idle, the first request may take a few moments to spin up on Render.
+
+---
+
 ## Architecture
 
 **Backend:** RESTful API with role-based access (Admin/Customer) using Laravel Sanctum. UUID-based resource identification for all entities prevents sequential ID enumeration.
 
 **Frontend:** React admin dashboard with Context API state management, axios interceptors for token handling, and protected routes. Real-time toast notifications via React Toastify.
+
+**Deployment:** Frontend hosted on Netlify, Laravel 11 backend deployed on Render (`VITE_API_URL` pointing to `/api/v1`), and MySQL database hosted on Clever Cloud.
 
 ---
 
@@ -64,6 +77,7 @@ A full-stack travel agency management system built with Laravel (API backend) an
 | Notifications | React Toastify |
 | Icons | Lucide-react |
 | API Testing | Postman |
+| Deployment | Netlify (Frontend), Render (Backend), Clever Cloud (MySQL) |
 
 ---
 
@@ -79,6 +93,7 @@ cd travel-agency
 ### Backend Setup
 
 ```bash
+cd backend
 composer install
 cp .env.example .env
 ```
@@ -102,7 +117,10 @@ php artisan serve
 
 ### Frontend Setup
 
+Set your environment variable (`VITE_API_URL=http://localhost:8000/api/v1` for local development, or `https://travel-agency-api-z8hz.onrender.com/api/v1` for the hosted API) before starting the dev server:
+
 ```bash
+cd frontend
 npm install
 npm run dev
 ```
