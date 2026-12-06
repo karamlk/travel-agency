@@ -39,16 +39,24 @@ class RefundController extends Controller
         if ($request->status === 'approved') {
             $refund->refunded_at = now();
             $refund->rejection_reason = null;
-            $refund->user->notify(new RefundApprovedNotification($refund));
         }
 
         if ($request->status === 'rejected') {
             $refund->refunded_at = null;
             $refund->rejection_reason = $request->input('rejection_reason');
-            $refund->user->notify(new RefundRejectedNotification($refund));
         }
 
         $refund->save();
+
+        try {
+            if ($request->status === 'approved') {
+                $refund->user->notify(new RefundApprovedNotification($refund));
+            } else {
+                $refund->user->notify(new RefundRejectedNotification($refund));
+            }
+        } catch (\Throwable $e) {
+            report($e); // email failure must not break the status update
+        }
 
         return new RefundResource($refund);
     }

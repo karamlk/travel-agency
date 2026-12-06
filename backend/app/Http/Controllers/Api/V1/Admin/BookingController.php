@@ -49,7 +49,11 @@ class BookingController extends Controller
         }
         $booking->status = 'confirmed';
         $booking->save();
-        $booking->user->notify(new BookingConfirmedNotification($booking));
+        try {
+            $booking->user->notify(new BookingConfirmedNotification($booking));
+        } catch (\Throwable $e) {
+            report($e); // email failure must not break the confirmation
+        }
 
         return response()->json([
             'message' => 'Booking confirmed successfully and email sent!',
