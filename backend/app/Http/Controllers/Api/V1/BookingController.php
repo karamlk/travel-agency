@@ -12,7 +12,10 @@ class BookingController extends Controller
 {
     public function index()
     {
-        $bookedList = Booking::with(['tour', 'travel'])
+        $bookedList = Booking::with([
+            'travel',
+            'tour' => fn($query) => $query->withAvg('ratings', 'rating'),
+        ])
             ->where('user_id', auth('sanctum')->id())
             ->paginate();
 

@@ -84,11 +84,12 @@ class DashboardOverviewController extends Controller
 
     private function getUpcomingTours()
     {
-        $tours = Tour::whereDate('starting_date', '>=', today())
+        $tours = Tour::withAvg('ratings', 'rating')
+            ->whereDate('starting_date', '>=', today())
             ->orderBy('starting_date', 'asc')
             ->take(5)
             ->get();
-            
+
         return TourResource::collection($tours);
     }
 

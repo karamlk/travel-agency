@@ -12,15 +12,23 @@ class BookingController extends Controller
 {
     public function index()
     {
-        $bookings = Booking::with(['travel', 'tour', 'user'])->get();
-
+        $bookings = Booking::with([
+            'travel',
+            'user',
+            'tour' => fn($query) => $query->withAvg('ratings', 'rating'),
+        ])->get();
+        
         return BookingResource::collection($bookings);
     }
 
     public function getCustomersForTravel($travelId)
     {
         $bookings = Booking::where('travel_id', $travelId)
-            ->with(['user', 'tour', 'travel'])
+            ->with([
+                'user',
+                'travel',
+                'tour' => fn($query) => $query->withAvg('ratings', 'rating'),
+            ])
             ->latest()
             ->get();
 
@@ -31,7 +39,11 @@ class BookingController extends Controller
     public function getCustomersForTour($tourId)
     {
         $bookings = Booking::where('tour_id', $tourId)
-            ->with(['user', 'tour', 'travel'])
+            ->with([
+                'user',
+                'travel',
+                'tour' => fn($query) => $query->withAvg('ratings', 'rating'),
+            ])
             ->latest()
             ->get();
 

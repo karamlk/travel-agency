@@ -20,7 +20,7 @@ class TourResource extends JsonResource
             'slug' => $this->slug,
             'starting_date' => $this->starting_date,
             'ending_date' => $this->ending_date,
-            'avgRate' => round($this->avgRating(), 2),
+            'avgRate' => round((float) ($this->ratings_avg_rating ?? 0), 2),
             'price' => number_format($this->price, 2, '.', ','),
             'number_of_days' => $this->number_of_days,
             'number_of_nights' => $this->number_of_nights,

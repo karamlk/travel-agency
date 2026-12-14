@@ -13,7 +13,7 @@ class TourController extends Controller
 {
     public function index()
     {
-        $tours = Tour::all();
+        $tours = Tour::withAvg('ratings', 'rating')->get();
 
         return TourResource::collection($tours);
     }
@@ -29,7 +29,7 @@ class TourController extends Controller
             'sortOrder' => 'nullable|in:asc,desc',
         ]);
 
-        $query = $travel->tours();
+        $query = $travel->tours()->withAvg('ratings', 'rating');
 
         if ($request->filled('priceFrom')) {
             $query->where('price', '>=', $request->priceFrom);
@@ -58,7 +58,7 @@ class TourController extends Controller
 
     public function show($tourId)
     {
-        $tour = Tour::findOrFail($tourId);
+        $tour = Tour::withAvg('ratings', 'rating')->findOrFail($tourId);
 
         return new TourResource($tour);
     }
@@ -67,12 +67,16 @@ class TourController extends Controller
     {
         $tour = $travel->tours()->create($request->validated());
 
+        $tour->loadAvg('ratings', 'rating');
+
         return new TourResource($tour);
     }
 
     public function update(Tour $tour, TourRequest $request)
     {
         $tour->update($request->validated());
+
+        $tour->loadAvg('ratings', 'rating');
 
         return new TourResource($tour);
     }
