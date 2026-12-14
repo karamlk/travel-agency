@@ -17,7 +17,10 @@ class TravelController extends Controller
 
     public function show($travelSlug)
     {
-        $travel = Travel::where('slug', $travelSlug)->firstOrFail();
+        $travel = Travel::where('slug', $travelSlug)
+            ->where('is_public', true)
+            ->firstOrFail();
+            
         return new TravelResource($travel);
     }
 

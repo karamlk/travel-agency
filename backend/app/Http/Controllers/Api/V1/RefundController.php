@@ -7,6 +7,7 @@ use App\Http\Resources\RefundResource;
 use App\Models\Booking;
 use App\Models\Refund;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class RefundController extends Controller
 {
@@ -21,10 +22,26 @@ class RefundController extends Controller
     public function store(Request $request, $bookingId)
     {
         $request->validate([
-            'refund_reason' => 'required|string|max:255',
+            'refund_reason' => [
+                'required',
+                'string',
+                Rule::in([
+                    'weather',
+                    'health_issue',
+                    'provider_cancellation',
+                    'personal_emergency',
+                    'booking_error',
+                    'visa_problem',
+                    'payment_issue',
+                    'schedule_conflict',
+                    'other',
+                ]),
+            ],
         ]);
 
-        $booking = Booking::with('tour')->findOrFail($bookingId);
+        $booking = Booking::with('tour')
+            ->where('user_id', auth('sanctum')->id())
+            ->findOrFail($bookingId);
 
         if ($booking->status !== 'canceled') {
             return response()->json([
@@ -38,7 +55,7 @@ class RefundController extends Controller
 
         $refund = Refund::create([
             'booking_id' => $bookingId,
-            'status'=>'pending',
+            'status' => 'pending',
             'user_id' => auth('sanctum')->user()->id,
             'refund_amount' => $booking->tour->price,
             'refund_reason' => $request->input('refund_reason'),
