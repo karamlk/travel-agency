@@ -7,6 +7,7 @@ use App\Http\Resources\RefundResource;
 use App\Models\Booking;
 use App\Models\Refund;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class RefundController extends Controller
@@ -21,7 +22,7 @@ class RefundController extends Controller
 
     public function store(Request $request, $bookingId)
     {
-        $request->validate([
+        $validated = $request->validate([
             'refund_reason' => [
                 'required',
                 'string',
@@ -39,29 +40,32 @@ class RefundController extends Controller
             ],
         ]);
 
-        $booking = Booking::with('tour')
-            ->where('user_id', auth('sanctum')->id())
-            ->findOrFail($bookingId);
+        $refund = DB::transaction(function () use ($bookingId, $validated) {
+            $booking = Booking::with('tour')
+                ->where('user_id', auth('sanctum')->id())
+                ->lockForUpdate()
+                ->findOrFail($bookingId);
 
-        if ($booking->status !== 'canceled') {
-            return response()->json([
-                'message' => 'Refunds can only be requested for canceled bookings.'
-            ], 400);
-        }
+            if ($booking->status !== 'canceled') {
+                abort(409, 'Refunds can only be requested for canceled bookings.');
+            }
 
-        if (Refund::where('booking_id', $bookingId)->exists()) {
-            return response()->json(['message' => 'Refund already requested.'], 409);
-        }
+            if (Refund::where('booking_id', $booking->id)->exists()) {
+                abort(409, 'Refund already requested.');
+            }
 
-        $refund = Refund::create([
-            'booking_id' => $bookingId,
-            'status' => 'pending',
-            'user_id' => auth('sanctum')->user()->id,
-            'refund_amount' => $booking->tour->price,
-            'refund_reason' => $request->input('refund_reason'),
-        ]);
+            return Refund::create([
+                'booking_id' => $booking->id,
+                'status' => 'pending',
+                'user_id' => auth('sanctum')->id(),
+                'refund_amount' => $booking->tour->price,
+                'refund_reason' => $validated['refund_reason'],
+            ]);
+        });
 
-        return new RefundResource($refund);
+        $refund->load(['booking', 'user']);
+
+        return (new RefundResource($refund))->response()->setStatusCode(201);
     }
 
     public function show($refundId)
