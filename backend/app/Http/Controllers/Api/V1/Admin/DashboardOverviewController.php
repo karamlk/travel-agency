@@ -58,18 +58,19 @@ class DashboardOverviewController extends Controller
 
     private function getTopRatedTours()
     {
-        $tours = Tour::all();
+        $tours = Tour::withAvg('ratings', 'rating')
+            ->orderByDesc('ratings_avg_rating')
+            ->take(5)
+            ->get();
 
-        $ratedTours = $tours->map(function ($tour) {
+        return $tours->map(function ($tour) {
             return [
                 'date_range' => Carbon::parse($tour->starting_date)->format('M d')
                     . ' – ' .
                     Carbon::parse($tour->ending_date)->format('M d, Y'),
                 'tour' => new TourResource($tour),
             ];
-        });
-
-        return $ratedTours->sortByDesc('avgRate')->take(5)->values();
+        })->values();
     }
 
     private function getBookingStatus()
@@ -83,11 +84,11 @@ class DashboardOverviewController extends Controller
 
     private function getUpcomingTours()
     {
-        $tours = Tour::where('starting_date', '>', now())
-            ->orderByDesc('starting_date')
+        $tours = Tour::whereDate('starting_date', '>=', today())
+            ->orderBy('starting_date', 'asc')
             ->take(5)
             ->get();
-
+            
         return TourResource::collection($tours);
     }
 

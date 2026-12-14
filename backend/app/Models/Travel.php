@@ -19,7 +19,6 @@ class Travel extends Model
         'name',
         'country',
         'description',
-        'number_of_days',
     ];
 
     protected $table = 'travels';

@@ -17,7 +17,7 @@ class RatingResource extends JsonResource
         return [
             'id' => $this->id,
             'user' => new UserResource($this->whenLoaded('user')),
-            'tour' => new UserResource($this->whenLoaded('tour')),
+            'tour' => new TourResource($this->whenLoaded('tour')),
             'rating' => $this->rating,
             'review' => $this->review
         ];
