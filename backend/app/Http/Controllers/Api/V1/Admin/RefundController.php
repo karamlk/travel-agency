@@ -8,6 +8,7 @@ use App\Models\Refund;
 use App\Notifications\RefundApprovedNotification;
 use App\Notifications\RefundRejectedNotification;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class RefundController extends Controller
 {
@@ -27,35 +28,43 @@ class RefundController extends Controller
 
     public function update(Request $request, $refundId)
     {
-        $request->validate([
+        $validated = $request->validate([
             'status' => 'required|in:approved,rejected',
-            'rejection_reason' => 'nullable|string|max:255',
+            'rejection_reason' => 'required_if:status,rejected|nullable|string|max:255',
         ]);
 
-        $refund = Refund::findOrFail($refundId);
+        $refund = DB::transaction(function () use ($refundId, $validated) {
+            $refund = Refund::whereKey($refundId)
+                ->lockForUpdate()
+                ->firstOrFail();
 
-        $refund->status = $request->status;
+            if ($refund->status !== 'pending') {
+                abort(409, 'This refund has already been processed.');
+            }
 
-        if ($request->status === 'approved') {
-            $refund->refunded_at = now();
-            $refund->rejection_reason = null;
-        }
+            $refund->status = $validated['status'];
 
-        if ($request->status === 'rejected') {
-            $refund->refunded_at = null;
-            $refund->rejection_reason = $request->input('rejection_reason');
-        }
+            if ($validated['status'] === 'approved') {
+                $refund->refunded_at = now();
+                $refund->rejection_reason = null;
+            } else {
+                $refund->refunded_at = null;
+                $refund->rejection_reason = $validated['rejection_reason'];
+            }
 
-        $refund->save();
+            $refund->save();
+
+            return $refund;
+        });
 
         try {
-            if ($request->status === 'approved') {
+            if ($refund->status === 'approved') {
                 $refund->user->notify(new RefundApprovedNotification($refund));
             } else {
                 $refund->user->notify(new RefundRejectedNotification($refund));
             }
         } catch (\Throwable $e) {
-            report($e); // email failure must not break the status update
+            report($e);
         }
 
         return new RefundResource($refund);

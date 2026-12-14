@@ -13,14 +13,8 @@ class BookingController extends Controller
     public function index()
     {
         $bookedList = Booking::with(['tour', 'travel'])
-            ->where('user_id', auth('sanctum')->user()->id)
+            ->where('user_id', auth('sanctum')->id())
             ->paginate();
-
-        if ($bookedList->isEmpty()) {
-            return response()->json([
-                'message' => 'you didn\'t booked any tour yet'
-            ], 404);
-        }
 
         return BookingResource::collection($bookedList);
     }
@@ -29,36 +23,20 @@ class BookingController extends Controller
     {
         $tour = Tour::where('slug', $tourSlug)->firstOrFail();
         $travel = $tour->travel;
-
         $user = auth('sanctum')->user();
 
-        $existingBooking = Booking::where('user_id', $user->id)
+        $hasActiveBooking = Booking::where('user_id', $user->id)
             ->where('tour_id', $tour->id)
-            ->first();
+            ->whereIn('status', ['pending', 'confirmed'])
+            ->exists();
 
-
-        if ($existingBooking) {
-
-            if ($existingBooking->status === 'canceled') {
-                $newBooking = Booking::create([
-                    'user_id' => $user->id,
-                    'travel_id' => $travel->id,
-                    'tour_id' => $tour->id,
-                    'status' => 'pending'
-                ]);
-
-                return response()->json([
-                    'message' => 'The tour is now rebooked. Your booking has been restored to pending.',
-                    'data' => new BookingResource($newBooking)
-                ], 200);
-            }
-
+        if ($hasActiveBooking) {
             return response()->json([
-                'message' => "You have already booked this tour"
+                'message' => 'You have already booked this tour'
             ], 409);
         }
 
-        Booking::create([
+        $newBooking = Booking::create([
             'user_id' => $user->id,
             'travel_id' => $travel->id,
             'tour_id' => $tour->id,
@@ -67,6 +45,7 @@ class BookingController extends Controller
 
         return response()->json([
             'message' => 'Booking created successfully',
+            'data' => new BookingResource($newBooking)
         ], 201);
     }
 
@@ -78,12 +57,19 @@ class BookingController extends Controller
             ->whereHas('tour', function ($query) use ($tourSlug) {
                 $query->where('slug', $tourSlug);
             })
+            ->latest()
             ->first();
 
         if (! $booking) {
             return response()->json([
-                'message' => 'Booking not found or you don\'t have permission to cancel this booking.'
+                'message' => 'Booking not found.'
             ], 404);
+        }
+
+        if ($booking->status === 'canceled') {
+            return response()->json([
+                'message' => 'This booking has already been canceled.'
+            ], 409);
         }
 
         $booking->status = 'canceled';
