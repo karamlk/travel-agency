@@ -47,7 +47,7 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     Route::delete('travels/{travel:id}', [AdminTravelController::class, 'destroy']);
 
     Route::get('/tours', [AdminTourController::class, 'index']);
-    Route::get('/travels/{travel:id}/tours', [TourController::class, 'index']);
+    Route::get('/travels/{travel:id}/tours', [AdminTourController::class, 'indexForTravel']);
     Route::get('/tours/{tour:id}', [AdminTourController::class, 'show']);
     Route::post('/travels/{travel:id}/tours', [AdminTourController::class, 'store']);
     Route::put('tours/{tour:id}', [AdminTourController::class, 'update']);

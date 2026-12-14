@@ -7,6 +7,7 @@ use App\Http\Requests\TourRequest;
 use App\Http\Resources\TourResource;
 use App\Models\Tour;
 use App\Models\Travel;
+use Illuminate\Http\Request;
 
 class TourController extends Controller
 {
@@ -15,6 +16,44 @@ class TourController extends Controller
         $tours = Tour::all();
 
         return TourResource::collection($tours);
+    }
+
+    public function indexForTravel(Request $request, Travel $travel)
+    {
+        $request->validate([
+            'priceFrom' => 'nullable|numeric|min:0',
+            'priceTo' => 'nullable|numeric|min:0',
+            'dateFrom' => 'nullable|date',
+            'dateTo' => 'nullable|date',
+            'sortBy' => 'nullable|in:price,starting_date',
+            'sortOrder' => 'nullable|in:asc,desc',
+        ]);
+
+        $query = $travel->tours();
+
+        if ($request->filled('priceFrom')) {
+            $query->where('price', '>=', $request->priceFrom);
+        }
+
+        if ($request->filled('priceTo')) {
+            $query->where('price', '<=', $request->priceTo);
+        }
+
+        if ($request->filled('dateFrom')) {
+            $query->where('starting_date', '>=', $request->dateFrom);
+        }
+
+        if ($request->filled('dateTo')) {
+            $query->where('starting_date', '<=', $request->dateTo);
+        }
+
+        if ($request->filled('sortBy') && $request->filled('sortOrder')) {
+            $query->orderBy($request->sortBy, $request->sortOrder);
+        }
+
+        $query->orderByDesc('starting_date');
+
+        return TourResource::collection($query->get());
     }
 
     public function show($tourId)
@@ -41,7 +80,7 @@ class TourController extends Controller
     public function destroy($tourId)
     {
         $tour = Tour::findOrFail($tourId);
-        
+
         $tour->delete();
 
         return response()->json(['message' => 'Tour removed successfully.']);
