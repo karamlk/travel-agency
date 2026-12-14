@@ -72,6 +72,6 @@ Route::prefix('admin')->middleware(['auth:sanctum', 'role:admin'])->group(functi
     });
 });
 
-Route::post('/login', LoginController::class);
+Route::post('/login', LoginController::class)->middleware('throttle:5,1');
 Route::post('/logout', LogoutController::class)->middleware('auth:sanctum');
 Route::post('/signup', SignUpController::class);

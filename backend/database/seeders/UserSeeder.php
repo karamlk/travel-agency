@@ -16,26 +16,43 @@ class UserSeeder extends Seeder
     public function run(): void
     {
         // Create Admin
-        $admin = User::create([
-            'name' => 'Admin User',
-            'email' => 'admin@example.com',
-            'password' => Hash::make('password'),
-        ]);
-        $admin->roles()->attach(Role::where('name', 'admin')->first()->id);
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@example.com'],
+            [
+                'name' => 'Admin User',
+                'password' => Hash::make('password'),
+            ]
+        );
+
+        $admin->roles()->syncWithoutDetaching(
+            Role::where('name', 'admin')->firstOrFail()->id
+        );
 
         // Create Customer
-        $customer = User::create([
-            'name' => 'Customer User',
-            'email' => 'customer@example.com',
-            'password' => Hash::make('password'),
-        ]);
-        $customer->roles()->attach(Role::where('name', 'customer')->first()->id);
+        $customer = User::firstOrCreate(
+            ['email' => 'customer@example.com'],
+            [
+                'name' => 'Customer User',
+                'password' => Hash::make('password'),
+            ]
+        );
 
-           $customer1 = User::create([
-            'name' => 'Customer User1',
-            'email' => 'customer1@example.com',
-            'password' => Hash::make('password'),
-        ]);
+        $customer->roles()->syncWithoutDetaching(
+            Role::where('name', 'customer')->firstOrFail()->id
+        );
+
+        // Create Customer 1
+        $customer1 = User::firstOrCreate(
+            ['email' => 'customer1@example.com'],
+            [
+                'name' => 'Customer User1',
+                'password' => Hash::make('password'),
+            ]
+        );
+
+        $customer1->roles()->syncWithoutDetaching(
+            Role::where('name', 'customer')->firstOrFail()->id
+        );
         $customer1->roles()->attach(Role::where('name', 'customer')->first()->id);
     }
 }
