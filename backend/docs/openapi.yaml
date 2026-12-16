@@ -1,0 +1,4694 @@
+openapi: 3.0.3
+info:
+  title: Travel Agency API
+  description: |-
+    RESTful API for the Travel Agency platform.
+
+    The API supports public travel and tour discovery, customer registration and authentication, booking management, ratings and refunds, and administrative management and analytics.
+
+    Protected endpoints require a Laravel Sanctum bearer token. Customer operations require the customer role; administrative operations require the admin role.
+  version: 1.0.0
+servers:
+- url: https://travel-agency-api-z8hz.onrender.com/api/v1
+  description: Deployed API (Render)
+- url: http://localhost:8000/api/v1
+  description: Local development server
+- url: https://virtserver.swaggerhub.com/kpersonal/travel-agency-api/1.0.0
+  description: SwaggerHub mock server
+tags:
+- name: Authentication
+  description: "Register customer accounts, authenticate users, and revoke access tokens."
+- name: Public Travels
+  description: Browse publicly visible travel records and retrieve travel details.
+- name: Public Tours
+  description: "Browse tours associated with public travels, apply filters, and retrieve tour details."
+- name: Customer Bookings
+  description: View, create, and cancel bookings. Endpoints in this group require the customer role.
+- name: Customer Refunds
+  description: Submit refund requests and retrieve refund records. Endpoints in this group require the customer role.
+- name: Customer Ratings
+  description: Submit a rating and optional review for a tour. Endpoints in this group require the customer role.
+- name: Admin Travels
+  description: Create, view, update, and delete travel records. Endpoints in this group require the admin role.
+- name: Admin Tours
+  description: Create, view, update, and delete tour records. Endpoints in this group require the admin role.
+- name: Admin Bookings
+  description: View bookings and confirm pending bookings. Endpoints in this group require the admin role.
+- name: Admin Refunds
+  description: View and process customer refund requests. Endpoints in this group require the admin role.
+- name: Admin Dashboard
+  description: Retrieve dashboard metrics and administrative analytics. Endpoints in this group require the admin role.
+- name: Account
+  description: Retrieve the profile of the authenticated user.
+paths:
+  /user:
+    get:
+      tags:
+      - Account
+      summary: Get the authenticated user
+      description: Returns the profile of the authenticated user.
+      operationId: getUser
+      responses:
+        "200":
+          description: Returns the authenticated user’s profile.
+          content:
+            application/json:
+              schema:
+                required:
+                - created_at
+                - email
+                - id
+                - name
+                - updated_at
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+                  name:
+                    type: string
+                  email:
+                    type: string
+                    format: email
+                  email_verified_at:
+                    type: string
+                    format: date-time
+                    nullable: true
+                  created_at:
+                    type: string
+                    format: date-time
+                  updated_at:
+                    type: string
+                    format: date-time
+                additionalProperties: false
+              example:
+                id: 0199ac4c-9a65-7359-94d7-80fdcafba475
+                name: Customer User
+                email: customer@example.com
+                created_at: "2025-10-03T22:58:45.000000Z"
+                updated_at: "2025-10-03T22:58:45.000000Z"
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+      security:
+      - sanctumBearer: []
+  /travels:
+    get:
+      tags:
+      - Public Travels
+      summary: List public travels
+      description: Returns travel records marked as public.
+      operationId: getTravels
+      responses:
+        "200":
+          description: "Returns the collection of publicly visible travels."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                        country:
+                          type: string
+                        is_public:
+                          oneOf:
+                          - type: boolean
+                          - type: integer
+                            enum:
+                            - 0
+                            - 1
+                          description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                        description:
+                          type: string
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Public travel list
+                  value:
+                    data:
+                    - id: 0199ac4c-9b85-72f1-bbdc-4288a08a32db
+                      name: UK Adventure
+                      slug: uk-adventure
+                      country: UK
+                      is_public: 1
+                      description: Explore the UK countryside
+                    - id: 0199ac4c-9b89-71a1-a886-3a84ae29a138
+                      name: Paris Getaway
+                      slug: paris-getaway
+                      country: France
+                      is_public: 1
+                      description: Romantic escape in Paris
+                    - id: 0199ac4c-9b93-721a-8225-f448de7d8900
+                      name: Tokyo Lights
+                      slug: tokyo-lights
+                      country: Japan
+                      is_public: 1
+                      description: Experience Tokyo nightlife
+                    - id: 0199ac4c-9b97-7184-aab4-01f014625326
+                      name: New York Buzz
+                      slug: new-york-buzz
+                      country: USA
+                      is_public: 1
+                      description: Feel the energy of NYC
+                    - id: 0199ac4c-9b9c-72bb-88ba-87b7487ced68
+                      name: Desert Safari
+                      slug: desert-safari
+                      country: UAE
+                      is_public: 1
+                      description: Thrilling ride in Dubai
+                    - id: 0199ac4c-9ba1-7310-ab32-6454d14a9e8a
+                      name: Swiss Alps
+                      slug: swiss-alps
+                      country: Switzerland
+                      is_public: 1
+                      description: Skiing in Switzerland
+                    - id: 0199ac4c-9ba5-7168-af4e-49cafe8a7c4a
+                      name: Cairo Mysteries
+                      slug: cairo-mysteries
+                      country: Egypt
+                      is_public: 1
+                      description: Discover ancient Egypt
+                    - id: 0199ac4c-9baa-7091-a342-61729dfa4d1e
+                      name: Sydney Shores
+                      slug: sydney-shores
+                      country: Australia
+                      is_public: 1
+                      description: Beach vibes in Australia
+  /travels/{travel}:
+    get:
+      tags:
+      - Public Travels
+      summary: Get a public travel
+      description: Returns the travel identified by the supplied slug, provided it is public.
+      operationId: getTravelsByTravel
+      parameters:
+      - name: travel
+        in: path
+        description: Travel slug generated from its name.
+        required: true
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          description: "Returns the requested public travel."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      country:
+                        type: string
+                      is_public:
+                        oneOf:
+                        - type: boolean
+                        - type: integer
+                          enum:
+                          - 0
+                          - 1
+                        description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                      description:
+                        type: string
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Travel details
+                  value:
+                    data:
+                      id: 0199ac4c-9b85-72f1-bbdc-4288a08a32db
+                      name: UK Adventure
+                      slug: uk-adventure
+                      country: UK
+                      is_public: 1
+                      description: Explore the UK countryside
+        "404":
+          description: No public travel was found for the supplied slug. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Travel]"
+  /tours:
+    get:
+      tags:
+      - Public Tours
+      summary: List and filter public tours
+      description: Returns tours whose parent travel is public. Optional filters constrain price and starting date. `dateTo` must be on or after `dateFrom`. Sorting is applied only when both `sortBy` and `sortOrder` are supplied; results are also ordered by starting date descending. Results are not paginated.
+      operationId: getTours
+      parameters:
+      - name: priceFrom
+        in: query
+        description: Minimum tour price (inclusive).
+        required: false
+        schema:
+          minimum: 0
+          type: number
+      - name: priceTo
+        in: query
+        description: Maximum tour price (inclusive).
+        required: false
+        schema:
+          minimum: 0
+          type: number
+      - name: dateFrom
+        in: query
+        description: Filter tours whose starting_date is on or after this date.
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: dateTo
+        in: query
+        description: Filter tours whose starting_date is on or before this date. Must be on or after dateFrom.
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: sortBy
+        in: query
+        description: Sort field.
+        required: false
+        schema:
+          type: string
+          enum:
+          - price
+          - starting_date
+      - name: sortOrder
+        in: query
+        description: Sort direction. Applied only when sortBy is also supplied.
+        required: false
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+      responses:
+        "200":
+          description: "Returns the matching public tours."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                        starting_date:
+                          type: string
+                          format: date
+                        ending_date:
+                          type: string
+                          format: date
+                        avgRate:
+                          type: number
+                          format: double
+                        price:
+                          type: string
+                        number_of_days:
+                          type: integer
+                        number_of_nights:
+                          type: integer
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Filtered tour list
+                  value:
+                    data:
+                    - id: 0199ac4c-9c32-73d4-8628-747636c5a00a
+                      name: New York Buzz Tour 3
+                      slug: new-york-buzz-tour-3
+                      starting_date: "2025-11-24"
+                      ending_date: "2025-11-27"
+                      avgRate: 0
+                      price: "307.93"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199ac4c-9c2d-73d0-bc5a-a56338ea9417
+                      name: New York Buzz Tour 2
+                      slug: new-york-buzz-tour-2
+                      starting_date: "2025-11-20"
+                      ending_date: "2025-11-25"
+                      avgRate: 1
+                      price: "314.18"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199ac4c-9c22-7234-a753-1100c8c1c14b
+                      name: Tokyo Lights Tour 3
+                      slug: tokyo-lights-tour-3
+                      starting_date: "2025-11-17"
+                      ending_date: "2025-11-20"
+                      avgRate: 0
+                      price: "266.01"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199ac4c-9c01-70b3-8224-4576d48361d9
+                      name: UK Adventure Tour 3
+                      slug: uk-adventure-tour-3
+                      starting_date: "2025-11-16"
+                      ending_date: "2025-11-18"
+                      avgRate: 0
+                      price: "343.70"
+                      number_of_days: 3
+                      number_of_nights: 2
+                    - id: 0199ac4c-9c6e-700a-936a-279bc2be4e14
+                      name: Sydney Shores Tour 2
+                      slug: sydney-shores-tour-2
+                      starting_date: "2025-11-14"
+                      ending_date: "2025-11-19"
+                      avgRate: 0
+                      price: "286.61"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199ac4c-9c73-72f2-b031-da6bf0e25db1
+                      name: Sydney Shores Tour 3
+                      slug: sydney-shores-tour-3
+                      starting_date: "2025-11-10"
+                      ending_date: "2025-11-14"
+                      avgRate: 0
+                      price: "227.85"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199ac4c-9c38-70c4-bf09-bbbd48f09024
+                      name: Desert Safari Tour 1
+                      slug: desert-safari-tour-1
+                      starting_date: "2025-11-08"
+                      ending_date: "2025-11-12"
+                      avgRate: 0
+                      price: "288.13"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199ac4c-9c58-7329-acc4-643e5f7d6c2a
+                      name: Cairo Mysteries Tour 1
+                      slug: cairo-mysteries-tour-1
+                      starting_date: "2025-11-08"
+                      ending_date: "2025-11-12"
+                      avgRate: 0
+                      price: "292.15"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199ac4c-9c17-71e0-979b-e4666bdac9ec
+                      name: Tokyo Lights Tour 1
+                      slug: tokyo-lights-tour-1
+                      starting_date: "2025-11-06"
+                      ending_date: "2025-11-11"
+                      avgRate: 0
+                      price: "398.92"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199ac4c-9c5d-7170-8d56-ca9fe2682514
+                      name: Cairo Mysteries Tour 2
+                      slug: cairo-mysteries-tour-2
+                      starting_date: "2025-10-30"
+                      ending_date: "2025-11-02"
+                      avgRate: 0
+                      price: "235.02"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199ac4c-9c78-7328-9bda-0315cde8a047
+                      name: Hidden Himalayas Tour 1
+                      slug: hidden-himalayas-tour-1
+                      starting_date: "2025-10-18"
+                      ending_date: "2025-10-21"
+                      avgRate: 0
+                      price: "303.73"
+                      number_of_days: 4
+                      number_of_nights: 3
+        "422":
+          description: "One or more query parameters failed validation. See the parameter definitions for the accepted values and constraints. The example illustrates Laravel’s default English validation format."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                invalidPriceRangeValue:
+                  summary: Negative minimum price fails min:0 validation
+                  value:
+                    message: The given data was invalid.
+                    errors:
+                      priceFrom:
+                      - The price from field must be at least 0.
+  /tours/{tour}:
+    get:
+      tags:
+      - Public Tours
+      summary: Get a public tour
+      description: Returns the tour identified by the supplied slug when its parent travel is public.
+      operationId: getToursByTour
+      parameters:
+      - name: tour
+        in: path
+        description: Tour slug generated from its name.
+        required: true
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          description: "Returns the requested public tour."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      starting_date:
+                        type: string
+                        format: date
+                      ending_date:
+                        type: string
+                        format: date
+                      avgRate:
+                        type: number
+                        format: double
+                      price:
+                        type: string
+                      number_of_days:
+                        type: integer
+                      number_of_nights:
+                        type: integer
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Tour details
+                  value:
+                    data:
+                      id: 0199ac4c-9c6e-700a-936a-279bc2be4e14
+                      name: Sydney Shores Tour 2
+                      slug: sydney-shores-tour-2
+                      starting_date: "2025-11-14"
+                      ending_date: "2025-11-19"
+                      avgRate: 0
+                      price: "286.61"
+                      number_of_days: 6
+                      number_of_nights: 5
+        "404":
+          description: "No public tour was found for the supplied slug. The example uses Laravel’s standard model-not-found JSON format."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Tour]"
+  /customer/bookings:
+    get:
+      tags:
+      - Customer Bookings
+      summary: List customer bookings
+      description: "Returns the authenticated customer’s bookings as a paginated collection. If the customer has no bookings, the response contains an empty collection and pagination metadata."
+      operationId: getCustomerBookings
+      parameters:
+      - name: page
+        in: query
+        description: Page number for the results. Defaults to 1; each page contains up to 15 bookings.
+        required: false
+        schema:
+          minimum: 1
+          type: integer
+          default: 1
+      responses:
+        "200":
+          description: "Returns the customer’s bookings with pagination links and metadata."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        status:
+                          type: string
+                        travel:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            country:
+                              type: string
+                            is_public:
+                              oneOf:
+                              - type: boolean
+                              - type: integer
+                                enum:
+                                - 0
+                                - 1
+                              description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                            description:
+                              type: string
+                          additionalProperties: false
+                        tour:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            starting_date:
+                              type: string
+                              format: date
+                            ending_date:
+                              type: string
+                              format: date
+                            avgRate:
+                              type: number
+                              format: double
+                            price:
+                              type: string
+                            number_of_days:
+                              type: integer
+                            number_of_nights:
+                              type: integer
+                          additionalProperties: false
+                      additionalProperties: false
+                  links:
+                    type: object
+                    properties:
+                      first:
+                        type: string
+                      last:
+                        type: string
+                      prev:
+                        type: string
+                        nullable: true
+                      next:
+                        type: string
+                        nullable: true
+                    additionalProperties: false
+                  meta:
+                    type: object
+                    properties:
+                      current_page:
+                        type: integer
+                      from:
+                        type: integer
+                        nullable: true
+                      last_page:
+                        type: integer
+                      links:
+                        type: array
+                        items:
+                          required:
+                          - active
+                          - label
+                          type: object
+                          properties:
+                            url:
+                              type: string
+                              nullable: true
+                            label:
+                              type: string
+                            active:
+                              type: boolean
+                          additionalProperties: false
+                      path:
+                        type: string
+                      per_page:
+                        type: integer
+                      to:
+                        type: integer
+                        nullable: true
+                      total:
+                        type: integer
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Customer bookings
+                  value:
+                    data:
+                    - id: 04289239-b44b-41c1-adcc-90a32586e61d
+                      status: confirmed
+                      travel:
+                        id: 0199ac4c-9b89-71a1-a886-3a84ae29a138
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199ac4c-9c12-7194-9713-73391cda6117
+                        name: Paris Getaway Tour 3
+                        slug: paris-getaway-tour-3
+                        starting_date: "2025-11-06"
+                        ending_date: "2025-11-09"
+                        avgRate: 0
+                        price: "147.47"
+                        number_of_days: 4
+                        number_of_nights: 3
+                    - id: 0643604a-c34f-4b6c-870b-fc961d0369fa
+                      status: confirmed
+                      travel:
+                        id: 0199ac4c-9ba5-7168-af4e-49cafe8a7c4a
+                        name: Cairo Mysteries
+                        slug: cairo-mysteries
+                        country: Egypt
+                        is_public: 1
+                        description: Discover ancient Egypt
+                      tour:
+                        id: 0199ac4c-9c5d-7170-8d56-ca9fe2682514
+                        name: Cairo Mysteries Tour 2
+                        slug: cairo-mysteries-tour-2
+                        starting_date: "2025-10-30"
+                        ending_date: "2025-11-02"
+                        avgRate: 0
+                        price: "235.02"
+                        number_of_days: 4
+                        number_of_nights: 3
+                    - id: 3c4a2f8c-20e2-4f40-95fb-ed3510d4ad36
+                      status: confirmed
+                      travel:
+                        id: 0199ac4c-9b9c-72bb-88ba-87b7487ced68
+                        name: Desert Safari
+                        slug: desert-safari
+                        country: UAE
+                        is_public: 1
+                        description: Thrilling ride in Dubai
+                      tour:
+                        id: 0199ac4c-9c43-706f-b486-1da04aa4d779
+                        name: Desert Safari Tour 3
+                        slug: desert-safari-tour-3
+                        starting_date: "2025-10-28"
+                        ending_date: "2025-10-31"
+                        avgRate: 0
+                        price: "111.99"
+                        number_of_days: 4
+                        number_of_nights: 3
+                    - id: 6ff32d51-9c5c-413b-a522-cd5e2bfda47e
+                      status: confirmed
+                      travel:
+                        id: 0199ac4c-9b89-71a1-a886-3a84ae29a138
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199ac4c-9c07-7169-aabd-f669e7d54d43
+                        name: Paris Getaway Tour 1
+                        slug: paris-getaway-tour-1
+                        starting_date: "2025-11-29"
+                        ending_date: "2025-12-04"
+                        avgRate: 0
+                        price: "152.64"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: 73f72041-a3b3-42e4-bff9-4be954fa2f2a
+                      status: canceled
+                      travel:
+                        id: 0199ac4c-9b97-7184-aab4-01f014625326
+                        name: New York Buzz
+                        slug: new-york-buzz
+                        country: USA
+                        is_public: 1
+                        description: Feel the energy of NYC
+                      tour:
+                        id: 0199ac4c-9c2d-73d0-bc5a-a56338ea9417
+                        name: New York Buzz Tour 2
+                        slug: new-york-buzz-tour-2
+                        starting_date: "2025-11-20"
+                        ending_date: "2025-11-25"
+                        avgRate: 1
+                        price: "314.18"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: a42faab9-6c8a-459f-8e89-428df684de52
+                      status: canceled
+                      travel:
+                        id: 0199ac4c-9baa-7091-a342-61729dfa4d1e
+                        name: Sydney Shores
+                        slug: sydney-shores
+                        country: Australia
+                        is_public: 1
+                        description: Beach vibes in Australia
+                      tour:
+                        id: 0199ac4c-9c6e-700a-936a-279bc2be4e14
+                        name: Sydney Shores Tour 2
+                        slug: sydney-shores-tour-2
+                        starting_date: "2025-11-14"
+                        ending_date: "2025-11-19"
+                        avgRate: 0
+                        price: "286.61"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: b4c3c000-6919-4eb7-9ea0-3528524423b3
+                      status: canceled
+                      travel:
+                        id: 0199ac4c-9ba5-7168-af4e-49cafe8a7c4a
+                        name: Cairo Mysteries
+                        slug: cairo-mysteries
+                        country: Egypt
+                        is_public: 1
+                        description: Discover ancient Egypt
+                      tour:
+                        id: 0199ac4c-9c5d-7170-8d56-ca9fe2682514
+                        name: Cairo Mysteries Tour 2
+                        slug: cairo-mysteries-tour-2
+                        starting_date: "2025-10-30"
+                        ending_date: "2025-11-02"
+                        avgRate: 0
+                        price: "235.02"
+                        number_of_days: 4
+                        number_of_nights: 3
+                    - id: eacb1be8-898f-414e-8614-52eb46760540
+                      status: confirmed
+                      travel:
+                        id: 0199ac4c-9b97-7184-aab4-01f014625326
+                        name: New York Buzz
+                        slug: new-york-buzz
+                        country: USA
+                        is_public: 1
+                        description: Feel the energy of NYC
+                      tour:
+                        id: 0199ac4c-9c2d-73d0-bc5a-a56338ea9417
+                        name: New York Buzz Tour 2
+                        slug: new-york-buzz-tour-2
+                        starting_date: "2025-11-20"
+                        ending_date: "2025-11-25"
+                        avgRate: 1
+                        price: "314.18"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: f4799e9e-b625-439f-b0af-e5968670eab8
+                      status: pending
+                      travel:
+                        id: 0199ac4c-9b89-71a1-a886-3a84ae29a138
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199ac4c-9c12-7194-9713-73391cda6117
+                        name: Paris Getaway Tour 3
+                        slug: paris-getaway-tour-3
+                        starting_date: "2025-11-06"
+                        ending_date: "2025-11-09"
+                        avgRate: 0
+                        price: "147.47"
+                        number_of_days: 4
+                        number_of_nights: 3
+                    links:
+                      first: https://travel-agency-api-z8hz.onrender.com/api/v1/customer/bookings?page=1
+                      last: https://travel-agency-api-z8hz.onrender.com/api/v1/customer/bookings?page=1
+                    meta:
+                      current_page: 1
+                      from: 1
+                      last_page: 1
+                      links:
+                      - label: '&laquo; Previous'
+                        active: false
+                      - url: https://travel-agency-api-z8hz.onrender.com/api/v1/customer/bookings?page=1
+                        label: "1"
+                        active: true
+                      - label: Next &raquo;
+                        active: false
+                      path: https://travel-agency-api-z8hz.onrender.com/api/v1/customer/bookings
+                      per_page: 15
+                      to: 9
+                      total: 9
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /customer/tours/{tour}/bookings:
+    put:
+      tags:
+      - Customer Bookings
+      summary: Cancel a tour booking
+      description: Cancels the authenticated customer’s booking for the specified tour slug. Returns 404 when no matching booking exists and 409 when the selected booking is already canceled.
+      operationId: putCustomerToursByTourBookings
+      parameters:
+      - name: tour
+        in: path
+        description: Tour slug generated from its name.
+        required: true
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "200":
+          description: "Returns a confirmation message and the updated booking."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Canceled booking
+                  value:
+                    message: Booking has been successfully canceled.
+                    data:
+                      id: 0199b689-5423-70aa-a1b5-6420a80f8377
+                      status: canceled
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: No booking belonging to the authenticated customer was found for the supplied tour slug.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: Booking not found or you don't have permission to cancel this booking.
+        "409":
+          description: The selected booking is already canceled and cannot be canceled again. No response body is specified for this branch.
+      security:
+      - sanctumBearer: []
+    post:
+      tags:
+      - Customer Bookings
+      summary: Create a tour booking
+      description: Creates a pending booking for the authenticated customer. A previously canceled booking does not prevent a new booking; an existing pending or confirmed booking returns 409.
+      operationId: postCustomerToursByTourBookings
+      parameters:
+      - name: tour
+        in: path
+        description: Tour slug generated from its name
+        required: true
+        schema:
+          minLength: 1
+          type: string
+      responses:
+        "201":
+          description: Returns the newly created pending booking.
+          content:
+            application/json:
+              schema:
+                required:
+                - data
+                - message
+                type: object
+                properties:
+                  message:
+                    type: string
+                  data:
+                    required:
+                    - id
+                    - status
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      status:
+                        type: string
+                        enum:
+                        - pending
+                        - confirmed
+                        - canceled
+                    additionalProperties: false
+                additionalProperties: false
+              example:
+                message: Booking created successfully
+                data:
+                  id: 01a27b15-6822-71d5-96e9-ea301c40ccae
+                  status: pending
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "404":
+          description: The specified tour was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Tour]."
+        "409":
+          description: The customer already has a pending or confirmed booking for this tour.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: You have already booked this tour
+      security:
+      - sanctumBearer: []
+  /customer/refunds:
+    get:
+      tags:
+      - Customer Refunds
+      summary: List customer refunds
+      description: Returns refund requests submitted by the authenticated customer.
+      operationId: getCustomerRefunds
+      responses:
+        "200":
+          description: "Returns the customer’s refund collection."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        booking:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            status:
+                              type: string
+                          additionalProperties: false
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            email:
+                              type: string
+                          additionalProperties: false
+                        refund_amount:
+                          type: string
+                        status:
+                          type: string
+                        refund_reason:
+                          type: string
+                        rejection_reason:
+                          type: string
+                          nullable: true
+                        refunded_at:
+                          type: string
+                          nullable: true
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Customer refund list
+                  value:
+                    data:
+                    - id: 31c83c07-8f58-4913-be95-dd04011ef6ba
+                      booking:
+                        id: 73f72041-a3b3-42e4-bff9-4be954fa2f2a
+                        status: canceled
+                      user:
+                        id: 0199ac4c-9a65-7359-94d7-80fdcafba475
+                        name: Customer User
+                        email: customer@example.com
+                      refund_amount: "314.18"
+                      status: pending
+                      refund_reason: visa_problem
+                    - id: f2c8afe2-cf23-4b60-b97b-edb404da69e6
+                      booking:
+                        id: b4c3c000-6919-4eb7-9ea0-3528524423b3
+                        status: canceled
+                      user:
+                        id: 0199ac4c-9a65-7359-94d7-80fdcafba475
+                        name: Customer User
+                        email: customer@example.com
+                      refund_amount: "235.02"
+                      status: pending
+                      refund_reason: health_issue
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /customer/refunds/{refund}:
+    get:
+      tags:
+      - Customer Refunds
+      summary: Get a customer refund
+      description: Returns the specified refund if it belongs to the authenticated customer.
+      operationId: getCustomerRefundsByRefund
+      parameters:
+      - name: refund
+        in: path
+        description: Refund UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: "Returns the requested refund."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      booking:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          status:
+                            type: string
+                        additionalProperties: false
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          email:
+                            type: string
+                        additionalProperties: false
+                      refund_amount:
+                        type: string
+                      status:
+                        type: string
+                      refund_reason:
+                        type: string
+                      rejection_reason:
+                        type: string
+                        nullable: true
+                      refunded_at:
+                        type: string
+                        nullable: true
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Refund details
+                  value:
+                    data:
+                      id: 31c83c07-8f58-4913-be95-dd04011ef6ba
+                      booking:
+                        id: 73f72041-a3b3-42e4-bff9-4be954fa2f2a
+                        status: canceled
+                      user:
+                        id: 0199ac4c-9a65-7359-94d7-80fdcafba475
+                        name: Customer User
+                        email: customer@example.com
+                      refund_amount: "314.18"
+                      status: pending
+                      refund_reason: visa_problem
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: No refund belonging to the authenticated customer was found for the supplied UUID. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Refund] 31c83c07-8f58-4913-be95-dd04011ef6ba"
+      security:
+      - sanctumBearer: []
+  /customer/bookings/{booking}/refund:
+    post:
+      tags:
+      - Customer Refunds
+      summary: Request a booking refund
+      description: Creates a refund request for a canceled booking. The booking must be available to the authenticated customer and must not already have a refund request.
+      operationId: postCustomerBookingsByBookingRefund
+      parameters:
+      - name: booking
+        in: path
+        description: Booking UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              required:
+              - refund_reason
+              type: object
+              properties:
+                refund_reason:
+                  maxLength: 255
+                  type: string
+            examples:
+              request:
+                summary: Request payload
+                value:
+                  refund_reason: visa_problem
+        required: true
+      responses:
+        "201":
+          description: "Returns the newly created refund resource."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      refund_amount:
+                        type: string
+                      status:
+                        type: string
+                      refund_reason:
+                        type: string
+                      rejection_reason:
+                        type: string
+                        nullable: true
+                      refunded_at:
+                        type: string
+                        nullable: true
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Refund request created
+                  value:
+                    data:
+                      id: 0199b69e-7649-71d4-a1fa-8194601523c2
+                      refund_amount: "286.61"
+                      status: pending
+                      refund_reason: visa_problem
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "400":
+          description: The booking is not canceled. Refund requests are only allowed for canceled bookings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Refunds can only be requested for canceled bookings.
+        "404":
+          description: The referenced booking was not found or is not available to the authenticated customer. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Booking] a42faab9-6c8a-459f-8e89-428df684de52"
+        "409":
+          description: A refund request already exists for the referenced booking.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Refund already requested.
+        "422":
+          description: "`refund_reason` is required, must be a string, and cannot exceed 255 characters. The example illustrates Laravel’s default English validation format."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                missingRefundReason:
+                  summary: refund_reason is required
+                  value:
+                    message: The given data was invalid.
+                    errors:
+                      refund_reason:
+                      - The refund reason field is required.
+      security:
+      - sanctumBearer: []
+  /customer/tours/{tour}/rate:
+    post:
+      tags:
+      - Customer Ratings
+      summary: Submit a tour rating
+      description: Submits a rating from 1 to 5 and an optional review for the specified tour. Each customer can rate a given tour once.
+      operationId: postCustomerToursByTourRate
+      parameters:
+      - name: tour
+        in: path
+        description: Tour slug generated from its name.
+        required: true
+        schema:
+          minLength: 1
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              required:
+              - rating
+              type: object
+              properties:
+                rating:
+                  maximum: 5
+                  minimum: 1
+                  type: integer
+                review:
+                  maxLength: 1000
+                  type: string
+                  nullable: true
+            examples:
+              request:
+                summary: Request payload
+                value:
+                  rating: 5
+        required: true
+      responses:
+        "201":
+          description: "Confirms that the rating was submitted."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Rating submitted
+                  value:
+                    message: Your rating has been submitted successfully.
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: No tour was found for the supplied slug. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Tour]"
+        "409":
+          description: The authenticated customer has already rated this tour.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: You have already rated this tour.
+        "422":
+          description: "`rating` is required and must be an integer from 1 to 5. `review` is optional, nullable, and limited to 1,000 characters. The example illustrates Laravel’s default English validation format."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                missingRating:
+                  summary: rating is required
+                  value:
+                    message: The given data was invalid.
+                    errors:
+                      rating:
+                      - The rating field is required.
+      security:
+      - sanctumBearer: []
+  /signup:
+    post:
+      tags:
+      - Authentication
+      summary: Register a customer account
+      description: "Registers a customer account and returns a Sanctum access token."
+      operationId: postSignup
+      requestBody:
+        content:
+          application/json:
+            schema:
+              required:
+              - email
+              - name
+              - password
+              - password_confirmation
+              type: object
+              properties:
+                name:
+                  maxLength: 255
+                  type: string
+                email:
+                  maxLength: 255
+                  type: string
+                  format: email
+                password:
+                  minLength: 8
+                  type: string
+                password_confirmation:
+                  minLength: 8
+                  type: string
+            examples:
+              request:
+                summary: Request payload
+                value:
+                  name: steve
+                  email: customer3@gmail.com
+                  password: example-password
+                  password_confirmation: example-password
+        required: true
+      responses:
+        "200":
+          description: "Returns an account-creation message and the new Sanctum access token."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                  access_token:
+                    type: string
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Account created
+                  value:
+                    message: user created successfully
+                    access_token: REDACTED
+        "422":
+          description: "The registration details failed validation. Name and password are required, email must be valid and unique, and password confirmation must match. The example illustrates Laravel’s default English validation format."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                duplicateEmail:
+                  summary: Email is already registered (unique:users validation)
+                  value:
+                    message: The given data was invalid.
+                    errors:
+                      email:
+                      - The email has already been taken.
+  /login:
+    post:
+      tags:
+      - Authentication
+      summary: Log in
+      description: Authenticates the user with an email address and password, then returns a Sanctum access token and user profile.
+      operationId: postLogin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              required:
+              - email
+              - password
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+            examples:
+              request:
+                summary: Request payload
+                value:
+                  email: admin@example.com
+                  password: example-password
+        required: true
+      responses:
+        "200":
+          description: Returns a Sanctum access token and the authenticated user profile.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                  user:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      email:
+                        type: string
+                      email_verified_at:
+                        type: string
+                        nullable: true
+                      created_at:
+                        type: string
+                      updated_at:
+                        type: string
+                      roles:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            created_at:
+                              type: string
+                            updated_at:
+                              type: string
+                            pivot:
+                              type: object
+                              properties:
+                                user_id:
+                                  type: string
+                                role_id:
+                                  type: string
+                              additionalProperties: false
+                          additionalProperties: false
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Login successful
+                  value:
+                    access_token: REDACTED
+                    user:
+                      id: 0199aa59-defe-705e-9ebb-42b62ad356d5
+                      name: Admin User
+                      email: admin@example.com
+                      created_at: "2025-10-03T13:54:00.000000Z"
+                      updated_at: "2025-10-03T13:54:00.000000Z"
+                      roles:
+                      - id: 0199aa59-dd27-702f-aac7-468614311108
+                        name: admin
+                        created_at: "2025-10-03T13:54:00.000000Z"
+                        updated_at: "2025-10-03T13:54:00.000000Z"
+                        pivot:
+                          user_id: 0199aa59-defe-705e-9ebb-42b62ad356d5
+                          role_id: 0199aa59-dd27-702f-aac7-468614311108
+        "422":
+          description: The login request failed validation or the supplied credentials are incorrect.
+          content:
+            application/json:
+              schema:
+                oneOf:
+                - $ref: "#/components/schemas/ValidationError"
+                - required:
+                  - error
+                  type: object
+                  properties:
+                    error:
+                      type: string
+                      enum:
+                      - the provided credentials are incorrect
+                  additionalProperties: false
+              examples:
+                invalidCredentials:
+                  summary: Invalid email or password
+                  value:
+                    error: the provided credentials are incorrect
+                validationFailure:
+                  summary: Request validation failure
+                  value:
+                    message: The email field is required.
+                    errors:
+                      email:
+                      - The email field is required.
+        "429":
+          description: The login rate limit has been exceeded. Try again after the rate-limit window resets.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Too Many Attempts.
+  /logout:
+    post:
+      tags:
+      - Authentication
+      summary: Log out
+      description: Revokes the current Sanctum access token.
+      operationId: postLogout
+      responses:
+        "200":
+          description: Confirms that the current Sanctum access token was revoked.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                additionalProperties: false
+              examples:
+                success:
+                  summary: logout
+                  value:
+                    message: LogOut Successfully
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+      security:
+      - sanctumBearer: []
+  /admin/travels:
+    get:
+      tags:
+      - Admin Travels
+      summary: List all travels
+      description: "Returns all travel records, including those that are not publicly visible."
+      operationId: getAdminTravels
+      responses:
+        "200":
+          description: "Returns all travel records, including private travels."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                        country:
+                          type: string
+                        is_public:
+                          oneOf:
+                          - type: boolean
+                          - type: integer
+                            enum:
+                            - 0
+                            - 1
+                          description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                        description:
+                          type: string
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Public travel list
+                  value:
+                    data:
+                    - id: 0199aa85-a18e-710d-b18d-d9ad01eaa476
+                      name: UK Adventure trav
+                      slug: uk-adventure
+                      country: UK
+                      is_public: 1
+                      description: Explore the UK countryside
+                    - id: 0199aa85-a195-7172-aa85-3ffd0ed750ac
+                      name: Paris Getaway
+                      slug: paris-getaway
+                      country: France
+                      is_public: 1
+                      description: Romantic escape in Paris
+                    - id: 0199aa85-a1a3-73db-82bd-cd857ae352d7
+                      name: Tokyo Lights
+                      slug: tokyo-lights
+                      country: Japan
+                      is_public: 1
+                      description: Experience Tokyo nightlife
+                    - id: 0199aa85-a1a9-7218-afd9-17992d4699ac
+                      name: New York Buzz
+                      slug: new-york-buzz
+                      country: USA
+                      is_public: 1
+                      description: Feel the energy of NYC
+                    - id: 0199aa85-a1af-7345-99e0-9b5bfb8542c8
+                      name: Desert Safari
+                      slug: desert-safari
+                      country: UAE
+                      is_public: 1
+                      description: Thrilling ride in Dubai
+                    - id: 0199aa85-a1b6-73fe-a37a-03e47f461b03
+                      name: Swiss Alps
+                      slug: swiss-alps
+                      country: Switzerland
+                      is_public: 1
+                      description: Skiing in Switzerland
+                    - id: 0199aa85-a1bc-70a5-9f00-279493da15a8
+                      name: Cairo Mysteries
+                      slug: cairo-mysteries
+                      country: Egypt
+                      is_public: 1
+                      description: Discover ancient Egypt
+                    - id: 0199aa85-a1c3-7059-aabd-26e0061097ba
+                      name: Sydney Shores
+                      slug: sydney-shores
+                      country: Australia
+                      is_public: 1
+                      description: Beach vibes in Australia
+                    - id: 0199aa85-a1ca-73ca-818e-d8ac283248b3
+                      name: Hidden Himalayas
+                      slug: hidden-himalayas
+                      country: Nepal
+                      is_public: 0
+                      description: Remote trekking adventure
+                    - id: 0199aa85-a1d0-7015-9e26-fb90fbe4b034
+                      name: Secret Amazon
+                      slug: secret-amazon
+                      country: Brazil
+                      is_public: 0
+                      description: Uncharted jungle trails
+                    - id: 0199aaa2-d1c4-72d7-958a-cc7c47f7a594
+                      name: UK Adventure travc
+                      slug: uk-adventure-travc
+                      country: UK
+                      is_public: 1
+                      description: it i
+                    - id: 0199aaae-feee-7182-9ce0-fc7822a11ce0
+                      name: UK Adventure travccc
+                      slug: uk-adventure-travccc
+                      country: UK
+                      is_public: 1
+                      description: dsfsdf
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+    post:
+      tags:
+      - Admin Travels
+      summary: Create a travel
+      description: "Creates a travel record. `name`, `description`, and `country` are required; `name` must be unique. `is_public` is optional and must be a boolean when supplied."
+      operationId: postAdminTravels
+      requestBody:
+        content:
+          application/json:
+            schema:
+              required:
+              - country
+              - description
+              - name
+              type: object
+              properties:
+                is_public:
+                  type: boolean
+                  description: Optional; validated as boolean.
+                name:
+                  maxLength: 255
+                  type: string
+                description:
+                  type: string
+                country:
+                  type: string
+            examples:
+              request:
+                summary: Request payload
+                value:
+                  name: Paris travel
+                  country: France
+                  description: this gonna be a great travel
+                  is_public: true
+        required: true
+      responses:
+        "201":
+          description: "Returns the newly created travel resource."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      country:
+                        type: string
+                      is_public:
+                        oneOf:
+                        - type: boolean
+                        - type: integer
+                          enum:
+                          - 0
+                          - 1
+                        description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                      description:
+                        type: string
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Travel created
+                  value:
+                    data:
+                      id: 0199ac13-31ea-70cd-9618-c6f22318d036
+                      name: Paris travel
+                      slug: paris-travel
+                      country: France
+                      is_public: true
+                      description: this gonna be a great travel
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "422":
+          description: "The travel details failed validation. Name, description, and country are required; name must be unique; `is_public`, when supplied, must be boolean. The example illustrates Laravel’s default English validation format."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                missingName:
+                  summary: Required travel name is missing
+                  value:
+                    message: The given data was invalid.
+                    errors:
+                      name:
+                      - The name field is required.
+      security:
+      - sanctumBearer: []
+  /admin/travels/{travel}:
+    get:
+      tags:
+      - Admin Travels
+      summary: Get a travel
+      description: Returns the travel record identified by its UUID.
+      operationId: getAdminTravelsByTravel
+      parameters:
+      - name: travel
+        in: path
+        description: Travel UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: "Returns the requested travel resource."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      country:
+                        type: string
+                      is_public:
+                        oneOf:
+                        - type: boolean
+                        - type: integer
+                          enum:
+                          - 0
+                          - 1
+                        description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                      description:
+                        type: string
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Travel details
+                  value:
+                    data:
+                      id: 0199aa85-a18e-710d-b18d-d9ad01eaa476
+                      name: UK Adventure trav
+                      slug: uk-adventure
+                      country: UK
+                      is_public: 1
+                      description: Explore the UK countryside
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: The specified travel was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Travel] 0199aa85-a18e-710d-b18d-d9ad01eaa476"
+      security:
+      - sanctumBearer: []
+    put:
+      tags:
+      - Admin Travels
+      summary: Update a travel
+      description: Updates the specified travel record using the same validation rules as travel creation.
+      operationId: putAdminTravelsByTravel
+      parameters:
+      - name: travel
+        in: path
+        description: Travel UUID primary key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              required:
+              - country
+              - description
+              - name
+              type: object
+              properties:
+                is_public:
+                  type: boolean
+                name:
+                  maxLength: 255
+                  type: string
+                description:
+                  type: string
+                country:
+                  type: string
+            examples:
+              request:
+                summary: Request payload
+                value:
+                  name: Paris travel
+                  country: France
+                  description: this gonna be a great travel
+                  is_public: true
+        required: true
+      responses:
+        "200":
+          description: Returns the updated travel resource.
+          content:
+            application/json:
+              schema:
+                required:
+                - data
+                type: object
+                properties:
+                  data:
+                    required:
+                    - country
+                    - description
+                    - id
+                    - is_public
+                    - name
+                    - slug
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      country:
+                        type: string
+                      is_public:
+                        oneOf:
+                        - type: boolean
+                        - type: integer
+                          enum:
+                          - 0
+                          - 1
+                        description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                      description:
+                        type: string
+                    additionalProperties: false
+                additionalProperties: false
+              example:
+                data:
+                  id: 0199ac4c-9b85-72f1-bbdc-4288a08a32db
+                  name: new name
+                  slug: uk-adventure
+                  country: UK
+                  is_public: false
+                  description: whatever
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: ""
+        "404":
+          description: The specified travel was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Travel]."
+        "422":
+          description: The travel details failed validation. See the request schema for the required fields and constraints.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                missingName:
+                  summary: Required travel name is missing
+                  value:
+                    message: The given data was invalid.
+                    errors:
+                      name:
+                      - The name field is required.
+      security:
+      - sanctumBearer: []
+    delete:
+      tags:
+      - Admin Travels
+      summary: Delete a travel
+      description: Deletes the travel record identified by its UUID.
+      operationId: deleteAdminTravelsByTravel
+      parameters:
+      - name: travel
+        in: path
+        description: Travel UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: "Confirms that the travel record was deleted."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Travel deleted
+                  value:
+                    message: Travel removed successfully.
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: The specified travel was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Travel] 0199aa85-a18e-710d-b18d-d9ad01eaa476"
+      security:
+      - sanctumBearer: []
+  /admin/tours:
+    get:
+      tags:
+      - Admin Tours
+      summary: List all tours
+      description: Returns all tour records.
+      operationId: getAdminTours
+      responses:
+        "200":
+          description: "Returns all tour records."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                        starting_date:
+                          type: string
+                          format: date
+                        ending_date:
+                          type: string
+                          format: date
+                        avgRate:
+                          type: number
+                          format: double
+                        price:
+                          type: string
+                        number_of_days:
+                          type: integer
+                        number_of_nights:
+                          type: integer
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: All tours
+                  value:
+                    data:
+                    - id: 0199aa85-a209-702e-a5f7-d92cc1cbcdc7
+                      name: UK Adventure Tour 1
+                      slug: uk-adventure-tour-1
+                      starting_date: "2025-11-17"
+                      ending_date: "2025-11-19"
+                      avgRate: 0
+                      price: "287.91"
+                      number_of_days: 3
+                      number_of_nights: 2
+                    - id: 0199aa85-a211-73fc-a718-ced508a796be
+                      name: UK Adventure Tour 2
+                      slug: uk-adventure-tour-2
+                      starting_date: "2025-10-29"
+                      ending_date: "2025-11-03"
+                      avgRate: 0
+                      price: "354.32"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199aa85-a21d-72a7-a3af-910d0d21c549
+                      name: UK Adventure Tour 3
+                      slug: uk-adventure-tour-3
+                      starting_date: "2025-10-15"
+                      ending_date: "2025-10-18"
+                      avgRate: 0
+                      price: "195.38"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199aa85-a227-7365-a514-177b5fa58815
+                      name: Paris Getaway Tour 1
+                      slug: paris-getaway-tour-1
+                      starting_date: "2025-10-16"
+                      ending_date: "2025-10-25"
+                      avgRate: 0
+                      price: "370.12"
+                      number_of_days: 10
+                      number_of_nights: 9
+                    - id: 0199aa85-a22f-7216-9bd7-4c72d93d3da7
+                      name: Paris Getaway Tour 2
+                      slug: paris-getaway-tour-2
+                      starting_date: "2025-11-28"
+                      ending_date: "2025-12-03"
+                      avgRate: 2
+                      price: "221.14"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199aa85-a238-710e-9070-96d239223fed
+                      name: Paris Getaway Tour 3
+                      slug: paris-getaway-tour-3
+                      starting_date: "2025-10-21"
+                      ending_date: "2025-10-24"
+                      avgRate: 0
+                      price: "290.23"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199aa85-a241-70cc-a3ef-37715a9ebd73
+                      name: Tokyo Lights Tour 1
+                      slug: tokyo-lights-tour-1
+                      starting_date: "2025-11-17"
+                      ending_date: "2025-11-21"
+                      avgRate: 2.5
+                      price: "493.42"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199aa85-a24a-7115-8448-5321bdc8a320
+                      name: Tokyo Lights Tour 2
+                      slug: tokyo-lights-tour-2
+                      starting_date: "2025-10-19"
+                      ending_date: "2025-10-23"
+                      avgRate: 0
+                      price: "307.94"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199aa85-a253-72cf-99b8-5a2e395155db
+                      name: Tokyo Lights Tour 3
+                      slug: tokyo-lights-tour-3
+                      starting_date: "2025-11-20"
+                      ending_date: "2025-11-22"
+                      avgRate: 0
+                      price: "204.35"
+                      number_of_days: 3
+                      number_of_nights: 2
+                    - id: 0199aa85-a25b-7346-b6ac-2824cee7df68
+                      name: New York Buzz Tour 1
+                      slug: new-york-buzz-tour-1
+                      starting_date: "2025-10-26"
+                      ending_date: "2025-10-31"
+                      avgRate: 3
+                      price: "308.09"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199aa85-a263-72b2-a109-4bba615160b9
+                      name: New York Buzz Tour 2
+                      slug: new-york-buzz-tour-2
+                      starting_date: "2025-11-22"
+                      ending_date: "2025-11-27"
+                      avgRate: 1
+                      price: "237.11"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199aa85-a26b-72eb-92a3-9b5d41d1b8c4
+                      name: New York Buzz Tour 3
+                      slug: new-york-buzz-tour-3
+                      starting_date: "2025-10-16"
+                      ending_date: "2025-10-18"
+                      avgRate: 0
+                      price: "330.87"
+                      number_of_days: 3
+                      number_of_nights: 2
+                    - id: 0199aa85-a274-7088-980e-c4ad9e75cf6d
+                      name: Desert Safari Tour 1
+                      slug: desert-safari-tour-1
+                      starting_date: "2025-10-22"
+                      ending_date: "2025-10-26"
+                      avgRate: 0
+                      price: "455.09"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199aa85-a27c-7330-ab8a-c372aa2a3839
+                      name: Desert Safari Tour 2
+                      slug: desert-safari-tour-2
+                      starting_date: "2025-11-22"
+                      ending_date: "2025-11-27"
+                      avgRate: 0
+                      price: "223.85"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199aa85-a284-724f-8b8f-e8053373d4ea
+                      name: Desert Safari Tour 3
+                      slug: desert-safari-tour-3
+                      starting_date: "2025-11-21"
+                      ending_date: "2025-11-26"
+                      avgRate: 0
+                      price: "248.91"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199aa85-a28d-735f-9b6f-7ffae2af717f
+                      name: Swiss Alps Tour 1
+                      slug: swiss-alps-tour-1
+                      starting_date: "2025-10-26"
+                      ending_date: "2025-10-29"
+                      avgRate: 1
+                      price: "230.51"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199aa85-a295-73c6-93e2-8e7d1bcbae49
+                      name: Swiss Alps Tour 2
+                      slug: swiss-alps-tour-2
+                      starting_date: "2025-12-01"
+                      ending_date: "2025-12-03"
+                      avgRate: 0
+                      price: "232.52"
+                      number_of_days: 3
+                      number_of_nights: 2
+                    - id: 0199aa85-a29e-712a-8042-6d6ef1a6c451
+                      name: Swiss Alps Tour 3
+                      slug: swiss-alps-tour-3
+                      starting_date: "2025-12-02"
+                      ending_date: "2025-12-07"
+                      avgRate: 0
+                      price: "313.24"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199aa85-a2a7-73e9-ba25-29d5a40e03b7
+                      name: Cairo Mysteries Tour 1
+                      slug: cairo-mysteries-tour-1
+                      starting_date: "2025-10-23"
+                      ending_date: "2025-10-27"
+                      avgRate: 1
+                      price: "326.04"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199aa85-a2b1-71f3-b2a6-ae963405859f
+                      name: Cairo Mysteries Tour 2
+                      slug: cairo-mysteries-tour-2
+                      starting_date: "2025-10-19"
+                      ending_date: "2025-10-23"
+                      avgRate: 0
+                      price: "356.27"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199aa85-a2ba-731f-a257-b3a514273165
+                      name: Cairo Mysteries Tour 3
+                      slug: cairo-mysteries-tour-3
+                      starting_date: "2025-11-28"
+                      ending_date: "2025-12-01"
+                      avgRate: 0
+                      price: "309.54"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199aa85-a2c3-701c-b988-5d82aa87b43a
+                      name: Sydney Shores Tour 1
+                      slug: sydney-shores-tour-1
+                      starting_date: "2025-10-25"
+                      ending_date: "2025-10-28"
+                      avgRate: 0
+                      price: "294.38"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199aa85-a2cc-72e7-b7a3-7ec5e196d67e
+                      name: Sydney Shores Tour 2
+                      slug: sydney-shores-tour-2
+                      starting_date: "2025-10-24"
+                      ending_date: "2025-10-28"
+                      avgRate: 3
+                      price: "302.79"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199aa85-a2d5-724f-a000-1f798093553b
+                      name: Sydney Shores Tour 3
+                      slug: sydney-shores-tour-3
+                      starting_date: "2025-11-05"
+                      ending_date: "2025-11-09"
+                      avgRate: 0
+                      price: "481.75"
+                      number_of_days: 5
+                      number_of_nights: 4
+                    - id: 0199aa85-a2dd-708f-9724-2ae3fa8d8f18
+                      name: Hidden Himalayas Tour 1
+                      slug: hidden-himalayas-tour-1
+                      starting_date: "2025-11-20"
+                      ending_date: "2025-11-23"
+                      avgRate: 3
+                      price: "436.87"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199aa85-a2e6-72bd-8012-49da47fb28ed
+                      name: Hidden Himalayas Tour 2
+                      slug: hidden-himalayas-tour-2
+                      starting_date: "2025-11-13"
+                      ending_date: "2025-11-18"
+                      avgRate: 2
+                      price: "271.64"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199aa85-a2ee-739a-bc0d-a0ddfb919a72
+                      name: Hidden Himalayas Tour 3
+                      slug: hidden-himalayas-tour-3
+                      starting_date: "2025-11-11"
+                      ending_date: "2025-11-14"
+                      avgRate: 0
+                      price: "387.68"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199aa85-a2f7-7304-acbb-056637b118ff
+                      name: Secret Amazon Tour 1
+                      slug: secret-amazon-tour-1
+                      starting_date: "2025-11-09"
+                      ending_date: "2025-11-11"
+                      avgRate: 2
+                      price: "294.43"
+                      number_of_days: 3
+                      number_of_nights: 2
+                    - id: 0199aa85-a2ff-70e6-8834-b11717b6390b
+                      name: Secret Amazon Tour 2
+                      slug: secret-amazon-tour-2
+                      starting_date: "2025-11-06"
+                      ending_date: "2025-11-09"
+                      avgRate: 0
+                      price: "374.25"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199aa85-a307-7397-8deb-a6915318085f
+                      name: Secret Amazon Tour 3
+                      slug: secret-amazon-tour-3
+                      starting_date: "2025-11-23"
+                      ending_date: "2025-11-26"
+                      avgRate: 0
+                      price: "136.86"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199aaa7-a6ba-7287-9080-868f21608e84
+                      name: UK tour 4
+                      slug: uk-tour-4
+                      starting_date: "2025-09-03"
+                      ending_date: "2025-09-23"
+                      avgRate: 0
+                      price: "1,205.00"
+                      number_of_days: 21
+                      number_of_nights: 20
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /admin/travels/{travel}/tours:
+    get:
+      tags:
+      - Admin Tours
+      summary: List tours via a travel route
+      description: "Returns the tour collection produced by the current tour-list action. The current implementation does not filter this collection by the `travel` path parameter; the route applies the same query filters as the public tour listing."
+      operationId: getAdminTravelsByTravelTours
+      parameters:
+      - name: travel
+        in: path
+        description: Path segment required by the route. The current handler does not use it to filter the tour collection.
+        required: true
+        schema:
+          type: string
+          minLength: 1
+      - name: priceFrom
+        in: query
+        description: Minimum tour price (inclusive). Must be numeric and greater than or equal to 0.
+        required: false
+        schema:
+          minimum: 0
+          type: number
+      - name: priceTo
+        in: query
+        description: Maximum tour price (inclusive). Must be numeric and greater than or equal to 0.
+        required: false
+        schema:
+          minimum: 0
+          type: number
+      - name: dateFrom
+        in: query
+        description: Include tours whose starting_date is on or after this date.
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: dateTo
+        in: query
+        description: Include tours whose starting_date is on or before this date. Must be on or after dateFrom.
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: sortBy
+        in: query
+        description: Sort field. Sorting is applied only when sortOrder is also supplied.
+        required: false
+        schema:
+          type: string
+          enum:
+          - price
+          - starting_date
+      - name: sortOrder
+        in: query
+        description: Sort direction. Sorting is applied only when sortBy is also supplied.
+        required: false
+        schema:
+          type: string
+          enum:
+          - asc
+          - desc
+      responses:
+        "200":
+          description: Returns the tour collection produced by the current list action; it is not filtered by the travel path parameter.
+          content:
+            application/json:
+              schema:
+                required:
+                - data
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TourResource"
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "422":
+          description: "One or more query parameters failed validation. `priceFrom` and `priceTo` must be non-negative numbers; `dateFrom` and `dateTo` must be valid dates, with `dateTo` on or after `dateFrom`; `sortBy` must be `price` or `starting_date`; and `sortOrder` must be `asc` or `desc`. The example illustrates Laravel’s default English validation format."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+      security:
+      - sanctumBearer: []
+    post:
+      tags:
+      - Admin Tours
+      summary: Create a tour for a travel
+      description: "Creates a tour associated with the specified travel. `name`, `starting_date`, `ending_date`, and `price` are required. The ending date must be later than the starting date, and the price must be non-negative."
+      operationId: postAdminTravelsByTravelTours
+      parameters:
+      - name: travel
+        in: path
+        description: Travel UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              required:
+              - ending_date
+              - name
+              - price
+              - starting_date
+              type: object
+              properties:
+                name:
+                  type: string
+                starting_date:
+                  type: string
+                  format: date
+                ending_date:
+                  type: string
+                  description: Must be after starting_date.
+                  format: date
+                price:
+                  minimum: 0
+                  type: number
+            examples:
+              request:
+                summary: Request payload
+                value:
+                  name: Uk tour 44
+                  starting_date: "2025-07-06"
+                  ending_date: "2025-07-15"
+                  price: 200
+        required: true
+      responses:
+        "201":
+          description: "Returns the newly created tour resource."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      starting_date:
+                        type: string
+                        format: date
+                      ending_date:
+                        type: string
+                        format: date
+                      avgRate:
+                        type: number
+                        format: double
+                      price:
+                        type: string
+                      number_of_days:
+                        type: integer
+                      number_of_nights:
+                        type: integer
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Tour created
+                  value:
+                    data:
+                      id: 0199ac15-7125-729d-9330-fb63fdb71111
+                      name: Uk tour 44
+                      slug: uk-tour-44
+                      starting_date: "2025-7-6"
+                      ending_date: "2025-7-15"
+                      avgRate: 0
+                      price: "200.00"
+                      number_of_days: 10
+                      number_of_nights: 9
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: The specified travel was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Travel] 0199aa85-a18e-710d-b18d-d9ad01eaa476"
+        "422":
+          description: "The tour details failed validation. Name, starting date, ending date, and price are required; the name must be unique, the ending date must be later than the starting date, and price must be non-negative. The example illustrates Laravel’s default English validation format."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                endingDateNotAfterStartingDate:
+                  summary: ending_date must be after starting_date
+                  value:
+                    message: The given data was invalid.
+                    errors:
+                      ending_date:
+                      - The ending date field must be a date after starting date.
+      security:
+      - sanctumBearer: []
+  /admin/tours/{tour}:
+    get:
+      tags:
+      - Admin Tours
+      summary: Get a tour
+      description: Returns the tour record identified by its UUID.
+      operationId: getAdminToursByTour
+      parameters:
+      - name: tour
+        in: path
+        description: Tour UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: "Returns the requested tour resource."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      name:
+                        type: string
+                      slug:
+                        type: string
+                      starting_date:
+                        type: string
+                        format: date
+                      ending_date:
+                        type: string
+                        format: date
+                      avgRate:
+                        type: number
+                        format: double
+                      price:
+                        type: string
+                      number_of_days:
+                        type: integer
+                      number_of_nights:
+                        type: integer
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Tour details
+                  value:
+                    data:
+                      id: 0199aa85-a209-702e-a5f7-d92cc1cbcdc7
+                      name: UK Adventure Tour 1
+                      slug: uk-adventure-tour-1
+                      starting_date: "2025-11-17"
+                      ending_date: "2025-11-19"
+                      avgRate: 0
+                      price: "287.91"
+                      number_of_days: 3
+                      number_of_nights: 2
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: The specified tour was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Tour] 01992a46-72f6-73ce-8eca-925ad61f0402"
+      security:
+      - sanctumBearer: []
+    put:
+      tags:
+      - Admin Tours
+      summary: Update a tour
+      description: "Updates the specified tour. The request requires `name`, `starting_date`, `ending_date`, and `price`; the ending date must be later than the starting date, and the price must be non-negative."
+      operationId: putAdminToursByTour
+      parameters:
+      - name: tour
+        in: path
+        description: Tour UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              required:
+              - ending_date
+              - name
+              - price
+              - starting_date
+              type: object
+              properties:
+                name:
+                  type: string
+                starting_date:
+                  type: string
+                  format: date
+                ending_date:
+                  type: string
+                  description: Must be after starting_date.
+                  format: date
+                price:
+                  minimum: 0
+                  type: number
+            examples:
+              request:
+                summary: Request payload
+                value:
+                  name: Uk tour 44
+                  starting_date: "2025-07-06"
+                  ending_date: "2025-07-15"
+                  price: 200
+        required: true
+      responses:
+        "200":
+          description: Returns the updated tour resource.
+          content:
+            application/json:
+              schema:
+                required:
+                - data
+                type: object
+                properties:
+                  data:
+                    $ref: "#/components/schemas/TourResource"
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: The specified tour was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Tour] 01992a46-72f6-73ce-8eca-925ad61f0402"
+        "422":
+          description: "The tour details failed validation. Name, starting date, ending date, and price are required; the name must be unique, the ending date must be later than the starting date, and price must be non-negative. The example illustrates Laravel’s default English validation format."
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              examples:
+                endingDateNotAfterStartingDate:
+                  summary: ending_date must be after starting_date
+                  value:
+                    message: The given data was invalid.
+                    errors:
+                      ending_date:
+                      - The ending date field must be a date after starting date.
+      security:
+      - sanctumBearer: []
+    delete:
+      tags:
+      - Admin Tours
+      summary: Delete a tour
+      description: Deletes the tour record identified by its UUID.
+      operationId: deleteAdminToursByTour
+      parameters:
+      - name: tour
+        in: path
+        description: Tour UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: "Confirms that the tour record was deleted."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message:
+                    type: string
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Tour deleted
+                  value:
+                    message: Tour removed successfully.
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: The specified tour was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Tour] 01992a46-72f6-73ce-8eca-925ad61f0402"
+      security:
+      - sanctumBearer: []
+  /admin/bookings:
+    get:
+      tags:
+      - Admin Bookings
+      summary: List all bookings
+      description: "Returns all bookings with their associated travel, tour, and user details."
+      operationId: getAdminBookings
+      responses:
+        "200":
+          description: "Returns all booking records with their related resources."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            email:
+                              type: string
+                          additionalProperties: false
+                        status:
+                          type: string
+                        travel:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            country:
+                              type: string
+                            is_public:
+                              oneOf:
+                              - type: boolean
+                              - type: integer
+                                enum:
+                                - 0
+                                - 1
+                              description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                            description:
+                              type: string
+                          additionalProperties: false
+                        tour:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            starting_date:
+                              type: string
+                              format: date
+                            ending_date:
+                              type: string
+                              format: date
+                            avgRate:
+                              type: number
+                              format: double
+                            price:
+                              type: string
+                            number_of_days:
+                              type: integer
+                            number_of_nights:
+                              type: integer
+                          additionalProperties: false
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: All bookings
+                  value:
+                    data:
+                    - id: 33ebb528-b59f-4daa-bc08-ee0d021ec9c2
+                      user:
+                        id: 0199aa85-a143-7226-a548-726914685728
+                        name: Customer User1
+                        email: customer1@example.com
+                      status: canceled
+                      travel:
+                        id: 0199aa85-a195-7172-aa85-3ffd0ed750ac
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199aa85-a22f-7216-9bd7-4c72d93d3da7
+                        name: Paris Getaway Tour 2
+                        slug: paris-getaway-tour-2
+                        starting_date: "2025-11-28"
+                        ending_date: "2025-12-03"
+                        avgRate: 2
+                        price: "221.14"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: 3b39e82d-e128-46ff-b984-f018f904e14e
+                      user:
+                        id: 0199aa85-9fd7-72c1-a3ea-6d9b24954726
+                        name: Customer User
+                        email: customer@example.com
+                      status: canceled
+                      travel:
+                        id: 0199aa85-a1a9-7218-afd9-17992d4699ac
+                        name: New York Buzz
+                        slug: new-york-buzz
+                        country: USA
+                        is_public: 1
+                        description: Feel the energy of NYC
+                      tour:
+                        id: 0199aa85-a25b-7346-b6ac-2824cee7df68
+                        name: New York Buzz Tour 1
+                        slug: new-york-buzz-tour-1
+                        starting_date: "2025-10-26"
+                        ending_date: "2025-10-31"
+                        avgRate: 3
+                        price: "308.09"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: 3cae72ed-9d22-4209-95de-026bda0f56fa
+                      user:
+                        id: 0199aa85-9fd7-72c1-a3ea-6d9b24954726
+                        name: Customer User
+                        email: customer@example.com
+                      status: confirmed
+                      travel:
+                        id: 0199aa85-a195-7172-aa85-3ffd0ed750ac
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199aa85-a22f-7216-9bd7-4c72d93d3da7
+                        name: Paris Getaway Tour 2
+                        slug: paris-getaway-tour-2
+                        starting_date: "2025-11-28"
+                        ending_date: "2025-12-03"
+                        avgRate: 2
+                        price: "221.14"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: 5ae8a445-2a5c-474b-85f4-102dab766cdc
+                      user:
+                        id: 0199aa85-a143-7226-a548-726914685728
+                        name: Customer User1
+                        email: customer1@example.com
+                      status: confirmed
+                      travel:
+                        id: 0199aa85-a195-7172-aa85-3ffd0ed750ac
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199aa85-a238-710e-9070-96d239223fed
+                        name: Paris Getaway Tour 3
+                        slug: paris-getaway-tour-3
+                        starting_date: "2025-10-21"
+                        ending_date: "2025-10-24"
+                        avgRate: 0
+                        price: "290.23"
+                        number_of_days: 4
+                        number_of_nights: 3
+                    - id: 80f22440-c089-41b3-851c-36405efc96b6
+                      user:
+                        id: 0199aa85-9fd7-72c1-a3ea-6d9b24954726
+                        name: Customer User
+                        email: customer@example.com
+                      status: canceled
+                      travel:
+                        id: 0199aa85-a1b6-73fe-a37a-03e47f461b03
+                        name: Swiss Alps
+                        slug: swiss-alps
+                        country: Switzerland
+                        is_public: 1
+                        description: Skiing in Switzerland
+                      tour:
+                        id: 0199aa85-a295-73c6-93e2-8e7d1bcbae49
+                        name: Swiss Alps Tour 2
+                        slug: swiss-alps-tour-2
+                        starting_date: "2025-12-01"
+                        ending_date: "2025-12-03"
+                        avgRate: 0
+                        price: "232.52"
+                        number_of_days: 3
+                        number_of_nights: 2
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /admin/travels/{travel}/customers:
+    get:
+      tags:
+      - Admin Bookings
+      summary: List bookings for a travel
+      description: "Returns booking records associated with the specified travel. The response contains booking resources, not a separate customer list."
+      operationId: getAdminTravelsByTravelCustomers
+      parameters:
+      - name: travel
+        in: path
+        description: Travel UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: "Returns bookings associated with the specified travel."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            email:
+                              type: string
+                          additionalProperties: false
+                        status:
+                          type: string
+                        travel:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            country:
+                              type: string
+                            is_public:
+                              oneOf:
+                              - type: boolean
+                              - type: integer
+                                enum:
+                                - 0
+                                - 1
+                              description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                            description:
+                              type: string
+                          additionalProperties: false
+                        tour:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            starting_date:
+                              type: string
+                              format: date
+                            ending_date:
+                              type: string
+                              format: date
+                            avgRate:
+                              type: number
+                              format: double
+                            price:
+                              type: string
+                            number_of_days:
+                              type: integer
+                            number_of_nights:
+                              type: integer
+                          additionalProperties: false
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Bookings for a travel
+                  value:
+                    data:
+                    - id: 33ebb528-b59f-4daa-bc08-ee0d021ec9c2
+                      user:
+                        id: 0199aa85-a143-7226-a548-726914685728
+                        name: Customer User1
+                        email: customer1@example.com
+                      status: canceled
+                      travel:
+                        id: 0199aa85-a195-7172-aa85-3ffd0ed750ac
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199aa85-a22f-7216-9bd7-4c72d93d3da7
+                        name: Paris Getaway Tour 2
+                        slug: paris-getaway-tour-2
+                        starting_date: "2025-11-28"
+                        ending_date: "2025-12-03"
+                        avgRate: 2
+                        price: "221.14"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: 3cae72ed-9d22-4209-95de-026bda0f56fa
+                      user:
+                        id: 0199aa85-9fd7-72c1-a3ea-6d9b24954726
+                        name: Customer User
+                        email: customer@example.com
+                      status: confirmed
+                      travel:
+                        id: 0199aa85-a195-7172-aa85-3ffd0ed750ac
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199aa85-a22f-7216-9bd7-4c72d93d3da7
+                        name: Paris Getaway Tour 2
+                        slug: paris-getaway-tour-2
+                        starting_date: "2025-11-28"
+                        ending_date: "2025-12-03"
+                        avgRate: 2
+                        price: "221.14"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: 5ae8a445-2a5c-474b-85f4-102dab766cdc
+                      user:
+                        id: 0199aa85-a143-7226-a548-726914685728
+                        name: Customer User1
+                        email: customer1@example.com
+                      status: confirmed
+                      travel:
+                        id: 0199aa85-a195-7172-aa85-3ffd0ed750ac
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199aa85-a238-710e-9070-96d239223fed
+                        name: Paris Getaway Tour 3
+                        slug: paris-getaway-tour-3
+                        starting_date: "2025-10-21"
+                        ending_date: "2025-10-24"
+                        avgRate: 0
+                        price: "290.23"
+                        number_of_days: 4
+                        number_of_nights: 3
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /admin/tours/{tour}/customers:
+    get:
+      tags:
+      - Admin Bookings
+      summary: List bookings for a tour
+      description: Returns booking records associated with the specified tour.
+      operationId: getAdminToursByTourCustomers
+      parameters:
+      - name: tour
+        in: path
+        description: Tour UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: "Returns bookings associated with the specified tour."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            email:
+                              type: string
+                          additionalProperties: false
+                        status:
+                          type: string
+                        travel:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            country:
+                              type: string
+                            is_public:
+                              oneOf:
+                              - type: boolean
+                              - type: integer
+                                enum:
+                                - 0
+                                - 1
+                              description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+                            description:
+                              type: string
+                          additionalProperties: false
+                        tour:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            starting_date:
+                              type: string
+                              format: date
+                            ending_date:
+                              type: string
+                              format: date
+                            avgRate:
+                              type: number
+                              format: double
+                            price:
+                              type: string
+                            number_of_days:
+                              type: integer
+                            number_of_nights:
+                              type: integer
+                          additionalProperties: false
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Bookings for a tour
+                  value:
+                    data:
+                    - id: 33ebb528-b59f-4daa-bc08-ee0d021ec9c2
+                      user:
+                        id: 0199aa85-a143-7226-a548-726914685728
+                        name: Customer User1
+                        email: customer1@example.com
+                      status: canceled
+                      travel:
+                        id: 0199aa85-a195-7172-aa85-3ffd0ed750ac
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199aa85-a22f-7216-9bd7-4c72d93d3da7
+                        name: Paris Getaway Tour 2
+                        slug: paris-getaway-tour-2
+                        starting_date: "2025-11-28"
+                        ending_date: "2025-12-03"
+                        avgRate: 2
+                        price: "221.14"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - id: 3cae72ed-9d22-4209-95de-026bda0f56fa
+                      user:
+                        id: 0199aa85-9fd7-72c1-a3ea-6d9b24954726
+                        name: Customer User
+                        email: customer@example.com
+                      status: confirmed
+                      travel:
+                        id: 0199aa85-a195-7172-aa85-3ffd0ed750ac
+                        name: Paris Getaway
+                        slug: paris-getaway
+                        country: France
+                        is_public: 1
+                        description: Romantic escape in Paris
+                      tour:
+                        id: 0199aa85-a22f-7216-9bd7-4c72d93d3da7
+                        name: Paris Getaway Tour 2
+                        slug: paris-getaway-tour-2
+                        starting_date: "2025-11-28"
+                        ending_date: "2025-12-03"
+                        avgRate: 2
+                        price: "221.14"
+                        number_of_days: 6
+                        number_of_nights: 5
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /admin/bookings/{booking}:
+    put:
+      tags:
+      - Admin Bookings
+      summary: Confirm a booking
+      description: Confirms a pending booking and attempts to send a notification. A booking that is no longer pending returns 409.
+      operationId: putAdminBookingsByBooking
+      parameters:
+      - name: booking
+        in: path
+        description: Booking UUID primary key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: Returns a confirmation message and the updated booking resource.
+          content:
+            application/json:
+              schema:
+                required:
+                - booking
+                - message
+                type: object
+                properties:
+                  message:
+                    type: string
+                  booking:
+                    required:
+                    - id
+                    - status
+                    - user
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      user:
+                        required:
+                        - email
+                        - id
+                        - name
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          email:
+                            type: string
+                            format: email
+                        additionalProperties: false
+                      status:
+                        type: string
+                        enum:
+                        - pending
+                        - confirmed
+                        - canceled
+                    additionalProperties: false
+                additionalProperties: false
+              example:
+                message: Booking confirmed successfully.
+                booking:
+                  id: 0199b686-7bab-7026-89eb-4b18f16b0ec3
+                  user:
+                    id: 0199ac4c-9a65-7359-94d7-80fdcafba475
+                    name: Customer User
+                    email: customer@example.com
+                  status: confirmed
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: The specified booking was not found.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Booking]."
+        "409":
+          description: The booking is no longer pending and cannot be confirmed.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Booking cannot be confirmed because it is not pending.
+      security:
+      - sanctumBearer: []
+  /admin/refunds:
+    get:
+      tags:
+      - Admin Refunds
+      summary: List all refunds
+      description: Returns all refund records with their associated booking and user details.
+      operationId: getAdminRefunds
+      responses:
+        "200":
+          description: "Returns all refund records."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        booking:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            status:
+                              type: string
+                          additionalProperties: false
+                        user:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            email:
+                              type: string
+                          additionalProperties: false
+                        refund_amount:
+                          type: string
+                        status:
+                          type: string
+                        refund_reason:
+                          type: string
+                        rejection_reason:
+                          type: string
+                          nullable: true
+                        refunded_at:
+                          type: string
+                          nullable: true
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Customer refund list
+                  value:
+                    data:
+                    - id: 12d76cf5-c971-4491-9c17-6caa6d017637
+                      booking:
+                        id: 3b39e82d-e128-46ff-b984-f018f904e14e
+                        status: canceled
+                      user:
+                        id: 0199aa85-9fd7-72c1-a3ea-6d9b24954726
+                        name: Customer User
+                        email: customer@example.com
+                      refund_amount: "308.09"
+                      status: pending
+                      refund_reason: payment_issue
+                    - id: ac20e913-520e-4531-9465-f7dc7a32a75a
+                      booking:
+                        id: 33ebb528-b59f-4daa-bc08-ee0d021ec9c2
+                        status: canceled
+                      user:
+                        id: 0199aa85-a143-7226-a548-726914685728
+                        name: Customer User1
+                        email: customer1@example.com
+                      refund_amount: "221.14"
+                      status: pending
+                      refund_reason: provider_cancellation
+                    - id: e2b21af1-83e6-4716-be44-b0d933631862
+                      booking:
+                        id: 80f22440-c089-41b3-851c-36405efc96b6
+                        status: canceled
+                      user:
+                        id: 0199aa85-9fd7-72c1-a3ea-6d9b24954726
+                        name: Customer User
+                        email: customer@example.com
+                      refund_amount: "232.52"
+                      status: pending
+                      refund_reason: visa_problem
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /admin/refunds/{refund}:
+    get:
+      tags:
+      - Admin Refunds
+      summary: Get a refund
+      description: Returns the refund record identified by its UUID.
+      operationId: getAdminRefundsByRefund
+      parameters:
+      - name: refund
+        in: path
+        description: Refund UUID primary key.
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: "Returns the requested refund resource."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      booking:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          status:
+                            type: string
+                        additionalProperties: false
+                      user:
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          email:
+                            type: string
+                        additionalProperties: false
+                      refund_amount:
+                        type: string
+                      status:
+                        type: string
+                      refund_reason:
+                        type: string
+                      rejection_reason:
+                        type: string
+                        nullable: true
+                      refunded_at:
+                        type: string
+                        nullable: true
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Refund details
+                  value:
+                    data:
+                      id: 12d76cf5-c971-4491-9c17-6caa6d017637
+                      booking:
+                        id: 3b39e82d-e128-46ff-b984-f018f904e14e
+                        status: canceled
+                      user:
+                        id: 0199aa85-9fd7-72c1-a3ea-6d9b24954726
+                        name: Customer User
+                        email: customer@example.com
+                      refund_amount: "308.09"
+                      status: pending
+                      refund_reason: payment_issue
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: The specified refund was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Refund] 57052f5e-c151-4058-a280-efa4bb98c5db"
+      security:
+      - sanctumBearer: []
+    put:
+      tags:
+      - Admin Refunds
+      summary: Review a refund
+      description: Approves or rejects a pending refund. A rejection requires `rejection_reason`, limited to 255 characters. A notification is attempted after the status is updated.
+      operationId: putAdminRefundsByRefund
+      parameters:
+      - name: refund
+        in: path
+        description: Refund UUID primary key
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - required:
+                - status
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - approved
+                  rejection_reason:
+                    maxLength: 255
+                    type: string
+                    nullable: true
+                additionalProperties: false
+              - required:
+                - rejection_reason
+                - status
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - rejected
+                  rejection_reason:
+                    maxLength: 255
+                    minLength: 1
+                    type: string
+                additionalProperties: false
+            examples:
+              request:
+                summary: Request payload
+                value:
+                  status: rejected
+                  rejection_reason: your reason is not convincing
+        required: true
+      responses:
+        "200":
+          description: Returns the updated refund resource.
+          content:
+            application/json:
+              schema:
+                required:
+                - data
+                type: object
+                properties:
+                  data:
+                    required:
+                    - id
+                    - refund_amount
+                    - refund_reason
+                    - refunded_at
+                    - rejection_reason
+                    - status
+                    - user
+                    type: object
+                    properties:
+                      id:
+                        type: string
+                        format: uuid
+                      user:
+                        required:
+                        - email
+                        - id
+                        - name
+                        type: object
+                        properties:
+                          id:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          email:
+                            type: string
+                            format: email
+                        additionalProperties: false
+                      refund_amount:
+                        type: string
+                      status:
+                        type: string
+                        enum:
+                        - pending
+                        - approved
+                        - rejected
+                      refund_reason:
+                        type: string
+                      rejection_reason:
+                        type: string
+                        nullable: true
+                      refunded_at:
+                        type: string
+                        format: date-time
+                        nullable: true
+                    additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Refund rejected
+                  value:
+                    data:
+                      id: 12d76cf5-c971-4491-9c17-6caa6d017637
+                      user:
+                        id: 0199aa85-9fd7-72c1-a3ea-6d9b24954726
+                        name: Customer User
+                        email: customer@example.com
+                      refund_amount: "308.09"
+                      status: rejected
+                      refund_reason: payment_issue
+                      rejection_reason: That’s not a convincing reason
+                      refunded_at:
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+        "404":
+          description: The specified refund was not found. The example uses Laravel’s standard model-not-found JSON format.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ModelNotFoundError"
+              example:
+                message: "No query results for model [App\\Models\\Refund]."
+        "409":
+          description: The refund has already been processed and is no longer pending.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: This refund has already been processed.
+        "422":
+          description: The refund review details failed validation. Status must be `approved` or `rejected`; rejection details must satisfy the request validation rules.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ValidationError"
+              example:
+                message: The rejection reason field is required when status is rejected.
+                errors:
+                  rejection_reason:
+                  - The rejection reason field is required when status is rejected.
+      security:
+      - sanctumBearer: []
+  /admin/dashboard/overview:
+    get:
+      tags:
+      - Admin Dashboard
+      summary: Get the admin dashboard overview
+      description: "Returns sales and refund totals, booking metrics and status counts, top-rated tours, upcoming tours, and recent activity."
+      operationId: getAdminDashboardOverview
+      responses:
+        "200":
+          description: "Returns the dashboard overview data."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  sales_vs_refunds:
+                    type: object
+                    properties:
+                      sales:
+                        type: string
+                      refunds:
+                        type: string
+                      net:
+                        type: string
+                    additionalProperties: false
+                  booking_metrics:
+                    type: object
+                    properties:
+                      total_bookings:
+                        type: integer
+                      total_ratings:
+                        type: integer
+                      total_reviews:
+                        type: integer
+                    additionalProperties: false
+                  booking_status:
+                    type: object
+                    properties:
+                      confirmed:
+                        type: integer
+                      pending:
+                        type: integer
+                      canceled:
+                        type: integer
+                    additionalProperties: false
+                  top_rated_tours:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        date_range:
+                          type: string
+                        tour:
+                          type: object
+                          properties:
+                            id:
+                              type: string
+                              format: uuid
+                            name:
+                              type: string
+                            slug:
+                              type: string
+                            starting_date:
+                              type: string
+                              format: date
+                            ending_date:
+                              type: string
+                              format: date
+                            avgRate:
+                              type: number
+                              format: double
+                            price:
+                              type: string
+                            number_of_days:
+                              type: integer
+                            number_of_nights:
+                              type: integer
+                          additionalProperties: false
+                      additionalProperties: false
+                  upcoming_tours:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        slug:
+                          type: string
+                        starting_date:
+                          type: string
+                          format: date
+                        ending_date:
+                          type: string
+                          format: date
+                        avgRate:
+                          type: number
+                          format: double
+                        price:
+                          type: string
+                        number_of_days:
+                          type: integer
+                        number_of_nights:
+                          type: integer
+                      additionalProperties: false
+                  recent_activity:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        type:
+                          type: string
+                        message:
+                          type: string
+                        timestamp:
+                          type: string
+                      additionalProperties: false
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Dashboard overview
+                  value:
+                    sales_vs_refunds:
+                      sales: "1,071.66"
+                      refunds: "1,412.94"
+                      net: "-341.28"
+                    booking_metrics:
+                      total_bookings: 6
+                      total_ratings: 4
+                      total_reviews: 1
+                    booking_status:
+                      confirmed: 6
+                      pending: 3
+                      canceled: 9
+                    top_rated_tours:
+                    - date_range: "Oct 16 – Oct 21, 2025"
+                      tour:
+                        id: 0199ac4c-9bf0-7359-919c-264335e85483
+                        name: UK Adventure Tour 1
+                        slug: uk-adventure-tour-1
+                        starting_date: "2025-10-16"
+                        ending_date: "2025-10-21"
+                        avgRate: 0
+                        price: "145.15"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - date_range: "Nov 23 – Nov 28, 2025"
+                      tour:
+                        id: 0199ac4c-9bf6-71a5-9f68-5df89fac3dad
+                        name: UK Adventure Tour 2
+                        slug: uk-adventure-tour-2
+                        starting_date: "2025-11-23"
+                        ending_date: "2025-11-28"
+                        avgRate: 0
+                        price: "129.72"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - date_range: "Nov 16 – Nov 18, 2025"
+                      tour:
+                        id: 0199ac4c-9c01-70b3-8224-4576d48361d9
+                        name: UK Adventure Tour 3
+                        slug: uk-adventure-tour-3
+                        starting_date: "2025-11-16"
+                        ending_date: "2025-11-18"
+                        avgRate: 0
+                        price: "343.70"
+                        number_of_days: 3
+                        number_of_nights: 2
+                    - date_range: "Nov 29 – Dec 04, 2025"
+                      tour:
+                        id: 0199ac4c-9c07-7169-aabd-f669e7d54d43
+                        name: Paris Getaway Tour 1
+                        slug: paris-getaway-tour-1
+                        starting_date: "2025-11-29"
+                        ending_date: "2025-12-04"
+                        avgRate: 0
+                        price: "152.64"
+                        number_of_days: 6
+                        number_of_nights: 5
+                    - date_range: "Oct 29 – Oct 31, 2025"
+                      tour:
+                        id: 0199ac4c-9c0c-7254-9af7-ddef6105dd59
+                        name: Paris Getaway Tour 2
+                        slug: paris-getaway-tour-2
+                        starting_date: "2025-10-29"
+                        ending_date: "2025-10-31"
+                        avgRate: 0
+                        price: "419.99"
+                        number_of_days: 3
+                        number_of_nights: 2
+                    upcoming_tours:
+                    - id: 0199ac4c-9c07-7169-aabd-f669e7d54d43
+                      name: Paris Getaway Tour 1
+                      slug: paris-getaway-tour-1
+                      starting_date: "2025-11-29"
+                      ending_date: "2025-12-04"
+                      avgRate: 0
+                      price: "152.64"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199ac4c-9c83-7028-9a79-24d4af98ee62
+                      name: Hidden Himalayas Tour 3
+                      slug: hidden-himalayas-tour-3
+                      starting_date: "2025-11-26"
+                      ending_date: "2025-11-28"
+                      avgRate: 0
+                      price: "413.64"
+                      number_of_days: 3
+                      number_of_nights: 2
+                    - id: 0199ac4c-9c32-73d4-8628-747636c5a00a
+                      name: New York Buzz Tour 3
+                      slug: new-york-buzz-tour-3
+                      starting_date: "2025-11-24"
+                      ending_date: "2025-11-27"
+                      avgRate: 0
+                      price: "307.93"
+                      number_of_days: 4
+                      number_of_nights: 3
+                    - id: 0199ac4c-9bf6-71a5-9f68-5df89fac3dad
+                      name: UK Adventure Tour 2
+                      slug: uk-adventure-tour-2
+                      starting_date: "2025-11-23"
+                      ending_date: "2025-11-28"
+                      avgRate: 0
+                      price: "129.72"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    - id: 0199ac4c-9c2d-73d0-bc5a-a56338ea9417
+                      name: New York Buzz Tour 2
+                      slug: new-york-buzz-tour-2
+                      starting_date: "2025-11-20"
+                      ending_date: "2025-11-25"
+                      avgRate: 1
+                      price: "314.18"
+                      number_of_days: 6
+                      number_of_nights: 5
+                    recent_activity:
+                    - type: booking
+                      message: Customer User booked Sydney Shores Tour 2
+                      timestamp: "Oct 03, 2025 10:59 PM"
+                    - type: booking
+                      message: Customer User booked Paris Getaway Tour 3
+                      timestamp: "Oct 03, 2025 10:59 PM"
+                    - type: booking
+                      message: Customer User1 booked UK Adventure Tour 3
+                      timestamp: "Oct 03, 2025 10:59 PM"
+                    - type: booking
+                      message: Customer User1 booked New York Buzz Tour 1
+                      timestamp: "Oct 03, 2025 10:59 PM"
+                    - type: booking
+                      message: Customer User1 booked Swiss Alps Tour 1
+                      timestamp: "Oct 03, 2025 10:59 PM"
+                    - type: rating
+                      message: Customer User rated New York Buzz Tour 2 1.00 stars
+                      timestamp: "Oct 03, 2025 10:58 PM"
+                    - type: rating
+                      message: Customer User1 rated Desert Safari Tour 2 2.00 stars
+                      timestamp: "Oct 03, 2025 10:58 PM"
+                    - type: rating
+                      message: Customer User rated Tokyo Lights Tour 2 4.00 stars
+                      timestamp: "Oct 03, 2025 10:58 PM"
+                    - type: rating
+                      message: Customer User1 rated Secret Amazon Tour 3 3.00 stars
+                      timestamp: "Oct 03, 2025 10:58 PM"
+                    - type: reviewing
+                      message: "Customer User reviewed Tokyo Lights Tour 2 saying: \"Great experience!\" "
+                      timestamp: "Oct 03, 2025 10:58 PM"
+                    - type: refund
+                      message: Customer User requested a refund for New York Buzz Tour 2
+                      timestamp: "Oct 03, 2025 10:58 PM"
+                    - type: refund
+                      message: Customer User1 requested a refund for Swiss Alps Tour 1
+                      timestamp: "Oct 03, 2025 10:58 PM"
+                    - type: refund
+                      message: Customer User1 requested a refund for New York Buzz Tour 2
+                      timestamp: "Oct 03, 2025 10:58 PM"
+                    - type: refund
+                      message: Customer User1 requested a refund for Tokyo Lights Tour 1
+                      timestamp: "Oct 03, 2025 10:58 PM"
+                    - type: refund
+                      message: Customer User requested a refund for Cairo Mysteries Tour 2
+                      timestamp: "Oct 03, 2025 10:58 PM"
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /admin/analytics/top-countries:
+    get:
+      tags:
+      - Admin Dashboard
+      summary: Get top countries by revenue
+      description: Returns up to five countries ranked by revenue from confirmed bookings.
+      operationId: getAdminAnalyticsTopCountries
+      responses:
+        "200":
+          description: "Returns the top countries by confirmed-booking revenue."
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    country:
+                      type: string
+                    revenue:
+                      type: string
+                    number_of_visitors:
+                      type: integer
+                    average_tour_price:
+                      type: string
+                    total_tours:
+                      type: integer
+                  additionalProperties: false
+              examples:
+                success:
+                  summary: Top countries by revenue
+                  value:
+                  - country: USA
+                    revenue: "424.54"
+                    number_of_visitors: 2
+                    average_tour_price: "212.27"
+                    total_tours: 2
+                  - country: France
+                    revenue: "300.11"
+                    number_of_visitors: 1
+                    average_tour_price: "150.06"
+                    total_tours: 2
+                  - country: Egypt
+                    revenue: "235.02"
+                    number_of_visitors: 1
+                    average_tour_price: "235.02"
+                    total_tours: 1
+                  - country: UAE
+                    revenue: "111.99"
+                    number_of_visitors: 1
+                    average_tour_price: "111.99"
+                    total_tours: 1
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /admin/analytics/top-customers:
+    get:
+      tags:
+      - Admin Dashboard
+      summary: Get top customers by spend
+      description: Returns up to five customers ranked by spend from confirmed bookings.
+      operationId: getAdminAnalyticsTopCustomers
+      responses:
+        "200":
+          description: "Returns the top customers by confirmed-booking spend."
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    spend:
+                      type: string
+                    user:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                          format: uuid
+                        name:
+                          type: string
+                        email:
+                          type: string
+                      additionalProperties: false
+                  additionalProperties: false
+              examples:
+                success:
+                  summary: Top customers by spend
+                  value:
+                  - spend: "961.30"
+                    user:
+                      id: 0199ac4c-9a65-7359-94d7-80fdcafba475
+                      name: Customer User
+                      email: customer@example.com
+                  - spend: "110.36"
+                    user:
+                      id: 0199ac4c-9b70-71aa-bdb1-325e2af123e4
+                      name: Customer User1
+                      email: customer1@example.com
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /admin/analytics/refund-reasons:
+    get:
+      tags:
+      - Admin Dashboard
+      summary: Get refund reason breakdown
+      description: Returns refund-reason counts and their percentages.
+      operationId: getAdminAnalyticsRefundReasons
+      responses:
+        "200":
+          description: "Returns the refund-reason breakdown."
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    reason:
+                      type: string
+                    count:
+                      type: integer
+                    percentage:
+                      type: string
+                  additionalProperties: false
+              examples:
+                success:
+                  summary: Refund reason breakdown
+                  value:
+                  - reason: health_issue
+                    count: 2
+                    percentage: "40.00"
+                  - reason: visa_problem
+                    count: 1
+                    percentage: "20.00"
+                  - reason: booking_error
+                    count: 1
+                    percentage: "20.00"
+                  - reason: schedule_conflict
+                    count: 1
+                    percentage: "20.00"
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+  /admin/analytics/sales-summary:
+    get:
+      tags:
+      - Admin Dashboard
+      summary: Get the sales summary
+      description: "Returns confirmed-booking revenue for today, the current week, month, six months, and year."
+      operationId: getAdminAnalyticsSalesSummary
+      responses:
+        "200":
+          description: "Returns the sales summary for the supported time periods."
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  today:
+                    type: string
+                  week:
+                    type: string
+                  month:
+                    type: string
+                  six_months:
+                    type: string
+                  year:
+                    type: string
+                additionalProperties: false
+              examples:
+                success:
+                  summary: Sales summary
+                  value:
+                    today: "1,071.66"
+                    week: "1,071.66"
+                    month: "1,071.66"
+                    six_months: "1,071.66"
+                    year: "1,071.66"
+        "401":
+          description: Authentication failed. Provide a valid Sanctum bearer token.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+              example:
+                message: Unauthenticated.
+        "403":
+          description: The authenticated user does not have the role required for this operation.
+      security:
+      - sanctumBearer: []
+components:
+  schemas:
+    ValidationError:
+      required:
+      - errors
+      - message
+      type: object
+      properties:
+        message:
+          type: string
+          description: Laravel validation exception message; commonly the first validation error.
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+          description: Object keyed by invalid request field; each value is an array of Laravel validation messages.
+      additionalProperties: false
+    MessageResponse:
+      required:
+      - message
+      type: object
+      properties:
+        message:
+          type: string
+      additionalProperties: false
+    UserResource:
+      required:
+      - email
+      - id
+      - name
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+      additionalProperties: false
+    TravelResource:
+      required:
+      - country
+      - description
+      - id
+      - is_public
+      - name
+      - slug
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          minLength: 1
+          type: string
+        country:
+          type: string
+        is_public:
+          oneOf:
+          - type: boolean
+          - type: integer
+            enum:
+            - 0
+            - 1
+          description: The raw Eloquent attribute may be serialized as a JSON boolean or as integer 0 or 1.
+        description:
+          type: string
+    TourResource:
+      required:
+      - avgRate
+      - ending_date
+      - id
+      - name
+      - number_of_days
+      - number_of_nights
+      - price
+      - slug
+      - starting_date
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        slug:
+          minLength: 1
+          type: string
+        starting_date:
+          type: string
+          format: date
+        ending_date:
+          type: string
+          format: date
+        avgRate:
+          type: number
+          description: Average rating rounded to two decimal places; zero when no ratings exist.
+          format: double
+        price:
+          pattern: "^\\d{1,3}(,\\d{3})*\\.\\d{2}$|^\\d+\\.\\d{2}$"
+          type: string
+          description: "Formatted decimal string returned by number_format(price, 2, \".\", \",\")."
+        number_of_days:
+          type: integer
+        number_of_nights:
+          type: integer
+    BookingResource:
+      required:
+      - id
+      - status
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user:
+          nullable: true
+          allOf:
+          - $ref: "#/components/schemas/UserResource"
+        status:
+          type: string
+          enum:
+          - pending
+          - confirmed
+          - canceled
+        travel:
+          nullable: true
+          allOf:
+          - $ref: "#/components/schemas/TravelResource"
+        tour:
+          nullable: true
+          allOf:
+          - $ref: "#/components/schemas/TourResource"
+    RefundResource:
+      required:
+      - id
+      - refund_amount
+      - refund_reason
+      - refunded_at
+      - rejection_reason
+      - status
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        booking:
+          type: object
+          properties:
+            id:
+              type: string
+              format: uuid
+            status:
+              type: string
+          nullable: true
+        user:
+          nullable: true
+          allOf:
+          - $ref: "#/components/schemas/UserResource"
+        refund_amount:
+          type: string
+        status:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+        refund_reason:
+          type: string
+          nullable: true
+        rejection_reason:
+          type: string
+          nullable: true
+        refunded_at:
+          type: string
+          nullable: true
+    ModelNotFoundError:
+      required:
+      - message
+      type: object
+      properties:
+        message:
+          type: string
+      additionalProperties: true
+  securitySchemes:
+    sanctumBearer:
+      type: http
+      description: Use the `access_token` returned by POST /login or POST /signup. Enter only the token value; Swagger UI adds the Bearer prefix.
+      scheme: bearer
+      bearerFormat: Sanctum token
