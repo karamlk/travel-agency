@@ -26,6 +26,7 @@ A full-stack travel agency management system built with Laravel (API backend) an
 - **Frontend Dashboard (Netlify):** [https://travel-agency-n8cd.netlify.app/](https://travel-agency-n8cd.netlify.app/)
 - **Backend API (Render):** [https://travel-agency-api-z8hz.onrender.com](https://travel-agency-api-z8hz.onrender.com)
 - **API Base URL (`v1`):** `https://travel-agency-api-z8hz.onrender.com/api/v1`
+- **API Documentation (Swagger UI):** [Explore the API](https://karamlk.github.io/travel-agency/)
 - **Database:** Managed MySQL hosted on Clever Cloud, connected to the Laravel API on Render.
 
 > **Note:** If the backend API has been idle, the first request may take a few moments to spin up on Render.
@@ -150,12 +151,27 @@ Login using the default admin credentials from the seeder (see `DatabaseSeeder.p
 
 ## API Documentation
 
-Import the Postman collection included in the repository:
+Explore the interactive API reference:
+
+**[Travel Agency API — Swagger UI](https://karamlk.github.io/travel-agency/)**
+
+The documentation is built using OpenAPI 3.0.3 and includes:
+
+- API endpoints, HTTP methods, and request parameters.
+- Request body schemas and JSON examples.
+- Bearer-token authentication requirements.
+- Response schemas, status codes, and response examples.
+
+The OpenAPI specification is available at:
+
+`backend/docs/openapi.yaml`
+
+You can also import the Postman collection for manual API testing:
 
 `backend/postman/Travel-Agency.postman_collection.json`
 
 All protected endpoints require:
 
-```
+```http
 Authorization: Bearer {token}
 ```
